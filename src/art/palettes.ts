@@ -21,6 +21,13 @@ export const WARM_SOFT: FlowPalette = {
   band: [0.2, 0.74],
 }
 
+/** Coral: lighter, pinker warm bands (cream, blush, coral) behind the pearl on the tokens slide. */
+export const CORAL: FlowPalette = {
+  stops: ['#FCEBCB', '#F2CDC1', '#F59A7C', '#F47C58', '#EC6A47'],
+  spark: ['#FFF8EC', '#D9512C'],
+  band: [0.3, 0.6],
+}
+
 /** Ember: the same family at night, for light text. */
 export const EMBER: FlowPalette = {
   stops: ['#9E3D1A', '#7A2E13', '#4E1C0C', '#2E1008', '#170805'],
@@ -61,7 +68,7 @@ export const SLIDE_PALETTES: Record<string, FlowPalette> = {
   beginning: WARM,
   time: paletteFrom('#1430ff', false),
   prompts: { stops: ['#3E180B', '#2C1108', '#1B0B06', '#110705', '#0A0505'], spark: ['#F2C29A', '#E8743F'] },
-  tokens: paletteFrom('#d4ff3f', true),
+  tokens: CORAL,
   peak: { stops: ['#3A2E8C', '#272063', '#17133F', '#0B0B2B', '#05041A'], spark: ['#FFE7A6', '#8B6CFF'] },
   obsession: paletteFrom('#ff5fa8', true),
   models: WARM_SOFT,
