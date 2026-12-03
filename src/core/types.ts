@@ -18,6 +18,8 @@ export interface PromptEvent {
   len: number
   question: boolean
   command: boolean // slash command typed by the human
+  /** true when the prompt came from a claude.ai chat export rather than Claude Code */
+  chat?: boolean
 }
 
 export interface AssistantMessage {
@@ -68,11 +70,24 @@ export interface IngestCoverage {
   entrypoints: string[]
   firstTimestamp: number | null
   lastTimestamp: number | null
+  /** claude.ai chat export, when one was imported (all years) */
+  chat?: ChatCoverage
+}
+
+export interface ChatCoverage {
+  files: number
+  conversations: number
+  messages: number
+  duplicateMessages: number
+  firstTimestamp: number | null
+  lastTimestamp: number | null
 }
 
 export interface Dataset {
   prompts: PromptEvent[]
   assistants: AssistantMessage[]
+  /** timestamps of Claude's replies in imported claude.ai chats (no token or model data exists for these) */
+  chatReplies?: number[]
   tools: ToolEvent[]
   /** session -> activity timestamps (any human/assistant/tool record) */
   activity: Map<string, number[]>
@@ -135,8 +150,13 @@ export interface WrappedReport {
   firstPrompt: number | null
   time: { activeMinutes: number; activeDays: number; sessions: number }
   counts: {
+    /** all human prompts: Claude Code plus claude.ai chats */
     prompts: number
     responses: number
+    /** the claude.ai share of `prompts` (absent in reports made before chat import existed) */
+    chatPrompts?: number
+    chatResponses?: number
+    chatConversations?: number
     subagentResponses: number
     toolCalls: number
     filesTouched: number

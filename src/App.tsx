@@ -54,14 +54,14 @@ export default function App() {
 
   const maybeReveal = () => { if (reportReady.current && processingDone.current) setPhase('reveal') }
 
-  const startImport = (files: PickedFile[], o: ImportOptions) => {
+  const startImport = (files: PickedFile[], o: ImportOptions, chats: PickedFile[] = []) => {
     opts.current = o
     setError(null)
     setImportOpen(false)
     killWorker()
     reportReady.current = false
     processingDone.current = false
-    setProgress({ stage: 0, filesDone: 0, filesTotal: files.length, bytesDone: 0, bytesTotal: files.reduce((s, f) => s + f.file.size, 0), records: 0, prompts: 0 })
+    setProgress({ stage: 0, filesDone: 0, filesTotal: files.length + chats.length, bytesDone: 0, bytesTotal: [...files, ...chats].reduce((s, f) => s + f.file.size, 0), records: 0, prompts: 0 })
     setPhase('processing')
     const w = new Worker(new URL('./lib/ingest.worker.ts', import.meta.url), { type: 'module' })
     worker.current = w
@@ -86,7 +86,7 @@ export default function App() {
       }
     }
     w.onerror = (e) => { setError(e.message || 'Something went wrong while reading your files.'); setPhase('landing'); setImportOpen(true) }
-    w.postMessage({ type: 'parse', files })
+    w.postMessage({ type: 'parse', files, chats })
   }
 
   const importReport = (json: unknown, o: ImportOptions) => {

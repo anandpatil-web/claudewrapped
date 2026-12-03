@@ -30,6 +30,11 @@ export function Methodology({ report, onClose, onReset, saved }: { report: Wrapp
           <Row k="Duplicate records removed" v={fmtInt(c.duplicateRecords)} />
           <Row k="Streamed reply blocks merged" v={fmtInt(c.duplicateAssistantBlocks)} />
           <Row k="Unreadable lines skipped" v={fmtInt(c.corruptLines)} />
+          {c.chat && <>
+            <Row k="claude.ai conversations (this year)" v={fmtInt(report.counts.chatConversations ?? 0)} />
+            <Row k="claude.ai prompts / replies (this year)" v={`${fmtInt(report.counts.chatPrompts ?? 0)} / ${fmtInt(report.counts.chatResponses ?? 0)}`} />
+            <Row k="claude.ai export range" v={`${dateLabel(c.chat.firstTimestamp, report.timezone, { month: 'short', day: 'numeric', year: 'numeric' })} – ${dateLabel(c.chat.lastTimestamp, report.timezone, { month: 'short', day: 'numeric', year: 'numeric' })}`} />
+          </>}
           <Row k="Claude Code versions" v={versions} />
           <Row k="Time zone" v={report.timezone} />
           <Row k="Source" v={report.source === 'cli' ? 'CLI report' : report.source === 'demo' ? 'Synthetic demo' : 'Browser import'} />
@@ -38,6 +43,7 @@ export function Methodology({ report, onClose, onReset, saved }: { report: Wrapp
 
         <Section title="How the numbers are made">
           <P><b>Prompts</b> are messages you typed (text, images or slash commands). Tool results, subagent instructions, system reminders, compaction summaries and interruptions are excluded.</P>
+          <P><b>claude.ai chats</b> (when you add the data export) contribute your messages as prompts and every message time to active time, hours, heatmap and streaks. Each conversation is its own session but isn’t counted as a Claude Code session, project or longest session. The export holds no token counts, models or tool calls, so those slides stay Claude Code only. Message text is classified in this tab and then dropped.</P>
           <P><b>Responses</b> are unique assistant messages. Claude Code writes each reply once per content block; those blocks are merged by message id so nothing is counted twice. Subagent replies ({fmtInt(report.counts.subagentResponses)}) are counted separately.</P>
           <P><b>Estimated active time</b>: every timestamp from every session is merged onto one timeline. Consecutive events less than {report.inactivityMinutes} minutes apart form an active stretch; longer gaps are breaks. Parallel sessions are therefore never double counted. This is an estimate of activity, not screen time.</P>
           <P><b>Tokens</b> come from the usage block of each unique reply: input, output, cache reads and cache writes are reported separately. Cache reads dominate in agentic coding because context is re-read on every step.</P>

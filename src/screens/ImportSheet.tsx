@@ -6,7 +6,7 @@ export interface ImportOptions { threshold: number; remember: boolean }
 
 export function ImportSheet({ onClose, onFiles, onReport, error }: {
   onClose: () => void
-  onFiles: (files: PickedFile[], opts: ImportOptions) => void
+  onFiles: (files: PickedFile[], opts: ImportOptions, chats?: PickedFile[]) => void
   onReport: (json: unknown, opts: ImportOptions) => void
   error: string | null
 }) {
@@ -17,12 +17,16 @@ export function ImportSheet({ onClose, onFiles, onReport, error }: {
   const [copied, setCopied] = useState(false)
   const folderRef = useRef<HTMLInputElement>(null)
   const filesRef = useRef<HTMLInputElement>(null)
+  const chatRef = useRef<HTMLInputElement>(null)
+  const [chats, setChats] = useState<PickedFile[]>([])
 
   const handle = async (picked: PickedFile[]) => {
     setLocalError(null)
-    const { transcripts, reports } = splitPicked(picked)
+    const { transcripts, reports, chats: newChats } = splitPicked(picked)
     const opts = { threshold, remember }
-    if (transcripts.length) return onFiles(transcripts, opts)
+    const allChats = [...chats, ...newChats.filter((c) => !chats.some((x) => x.path === c.path && x.file.size === c.file.size))]
+    if (transcripts.length) return onFiles(transcripts, opts, allChats)
+    if (newChats.length) return setChats(allChats) // wait: they may add their Claude Code folder too
     if (reports.length) {
       try {
         return onReport(JSON.parse(await reports[0].file.text()), opts)
@@ -30,7 +34,7 @@ export function ImportSheet({ onClose, onFiles, onReport, error }: {
         return setLocalError('That JSON file could not be read as a Claude Wrapped report.')
       }
     }
-    setLocalError('No .jsonl transcripts or report files found there. Pick the ~/.claude/projects folder itself.')
+    setLocalError('No .jsonl transcripts, claude.ai export or report found there. Pick the ~/.claude/projects folder itself.')
   }
 
   // runs the prebuilt, dependency-free CLI packed into this site (see `npm run pack:cli`); nothing to clone
@@ -71,10 +75,29 @@ export function ImportSheet({ onClose, onFiles, onReport, error }: {
           >
             <span className="label">Or drop it here</span>
             <span>
-              <span className="display block text-3xl">Drag the folder, .jsonl files, or a report</span>
+              <span className="display block text-3xl">Drag the folder, a claude.ai export, or a report</span>
               <button className="mt-3 text-sm underline underline-offset-4" onClick={() => filesRef.current?.click()}>browse for files instead</button>
             </span>
           </div>
+        </div>
+
+        <div className={`mt-4 rounded-2xl border p-5 ${chats.length ? 'border-ink bg-ink/[0.04]' : 'border-ink/15'}`}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="label">Plus · your claude.ai chats (optional)</span>
+            {chats.length > 0 && <button className="label underline underline-offset-4" onClick={() => setChats([])}>remove</button>}
+          </div>
+          {chats.length === 0 ? (
+            <div className="mt-3 flex flex-wrap items-center gap-4">
+              <button className="btn border border-ink/40 text-ink hover:bg-ink hover:text-paper" onClick={() => chatRef.current?.click()}>Add claude.ai export</button>
+              <span className="max-w-xl text-sm text-ink/60">On claude.ai: Settings → Privacy → <b>Export data</b>. You’ll get an email with a .zip; add it here as is. Chats add prompts, hours and streaks. They have no token or model data.</span>
+            </div>
+          ) : (
+            <div className="mt-3 flex flex-wrap items-center gap-4">
+              <span className="mono text-sm">✓ {chats.map((c) => c.file.name).join(', ')} · {(chats.reduce((s, c) => s + c.file.size, 0) / 1e6).toFixed(1)} MB</span>
+              <button className="btn bg-ink text-paper hover:bg-ember" onClick={() => onFiles([], { threshold, remember }, chats)}>Wrap my chats only</button>
+              <span className="text-sm text-ink/60">or choose your Claude folder above to combine both.</span>
+            </div>
+          )}
         </div>
 
         <div className="mt-4 rounded-2xl border border-ink/15 p-5">
@@ -114,7 +137,8 @@ export function ImportSheet({ onClose, onFiles, onReport, error }: {
         <p className="label mt-6 flex items-center gap-2 text-ink/55">● Processing happens entirely in this tab. No network requests are made with your data.</p>
 
         <input ref={folderRef} type="file" className="hidden" multiple {...({ webkitdirectory: '', directory: '' } as any)} onChange={(e) => e.target.files && handle(fromFileList(e.target.files))} />
-        <input ref={filesRef} type="file" className="hidden" multiple accept=".jsonl,.json,application/json" onChange={(e) => e.target.files && handle(fromFileList(e.target.files))} />
+        <input ref={filesRef} type="file" className="hidden" multiple accept=".jsonl,.json,.zip,application/json,application/zip" onChange={(e) => e.target.files && handle(fromFileList(e.target.files))} />
+        <input ref={chatRef} type="file" className="hidden" accept=".zip,.json,application/zip,application/json" onChange={(e) => e.target.files && handle(fromFileList(e.target.files).map((f) => (f.path.toLowerCase().endsWith('.json') ? { ...f, path: 'conversations.json' } : f)))} />
       </motion.div>
     </motion.div>
   )

@@ -4,6 +4,7 @@
 import type { DayStat, Dataset, ModelUsage, ProjectSummary, Ranked, WrappedReport } from './types'
 import { CONFIG_LANGS, EXT_LANG, REVISIONS, toolFamily } from './taxonomy'
 import { modelInfo } from './pricing'
+import { CHAT_PROJECT } from './ingest'
 
 export interface ReportOptions {
   year?: number
@@ -15,6 +16,7 @@ export interface ReportOptions {
 }
 
 const DAY = 86_400_000
+const isChat = (session: string) => session.startsWith('chat:')
 
 /** Local calendar parts for a timestamp in a given time zone (cached formatter). */
 export function makeLocal(timeZone?: string) {
@@ -168,6 +170,10 @@ export function computeReport(ds: Dataset, opts: ReportOptions = {}): WrappedRep
     for (let i = 0; i < REVISIONS.length; i++) if (p.cats & (1 << i)) revCounts[i]++
     if (!dayMinutes.has(l.date)) dayMinutes.set(l.date, 0)
   }
+  const chatPrompts = prompts.filter((p) => p.chat).length
+  const chatResponses = (ds.chatReplies ?? []).filter(inYear).length
+  let chatConversations = 0, codeSessions = 0
+  for (const s of sessionIv.keys()) isChat(s) ? chatConversations++ : codeSessions++
   const firstPrompt = prompts.reduce<number | null>((m, p) => (m === null || p.t < m ? p.t : m), null)
 
   // ---------- assistants / tokens / models ----------
@@ -227,8 +233,9 @@ export function computeReport(ds: Dataset, opts: ReportOptions = {}): WrappedRep
     if (!v) projAgg.set(k, (v = { prompts: 0, days: new Set(), sessions: new Set(), months: new Array(12).fill(0) }))
     return v
   }
-  for (const p of prompts) getP(p.project).prompts++
+  for (const p of prompts) if (!p.chat) getP(p.project).prompts++
   for (const [session, ivs] of sessionIv) {
+    if (isChat(session)) continue
     const pk = ds.sessionProject.get(session) ?? 'unknown-project'
     const agg = getP(pk)
     agg.sessions.add(session)
@@ -236,6 +243,7 @@ export function computeReport(ds: Dataset, opts: ReportOptions = {}): WrappedRep
   }
   const keyed: { key: string; p: ProjectSummary }[] = []
   for (const [key, ts] of projectTs) {
+    if (key === CHAT_PROJECT) continue
     const iv = activeIntervals(ts, threshold)
     const agg = getP(key)
     for (const i of iv) agg.months[local(i.start).month] += (i.end - i.start) / 60_000
@@ -262,6 +270,7 @@ export function computeReport(ds: Dataset, opts: ReportOptions = {}): WrappedRep
   // ---------- sessions ----------
   let longestSession: WrappedReport['longestSession'] = null
   for (const [session, ivs] of sessionIv) {
+    if (isChat(session)) continue // chats have no project; the longest-session card is about Claude Code
     const ms = totalMs(ivs)
     if (ms <= 0) continue
     if (!longestSession || ms / 60_000 > longestSession.minutes) {
@@ -293,6 +302,8 @@ export function computeReport(ds: Dataset, opts: ReportOptions = {}): WrappedRep
   if (ds.coverage.assistantWithoutUsage) notes.push(`${ds.coverage.assistantWithoutUsage.toLocaleString()} responses had no token usage recorded.`)
   const unknownModels = [...models.values()].filter((m) => modelInfo(m.model).family === 'Other')
   if (unknownModels.length) notes.push(`Unrecognised model ids: ${unknownModels.map((m) => m.model).join(', ')}.`)
+  if (ds.coverage.chat) notes.push('claude.ai chats add prompts, active time and rhythm. They carry no token, model or tool data, so those slides cover Claude Code only.')
+  if (ds.coverage.chat?.duplicateMessages) notes.push(`${ds.coverage.chat.duplicateMessages.toLocaleString()} repeated chat messages were removed.`)
   if (!prompts.length) notes.push('No human-authored prompts were found for this year.')
 
   return {
@@ -310,11 +321,12 @@ export function computeReport(ds: Dataset, opts: ReportOptions = {}): WrappedRep
       notes,
     },
     firstPrompt,
-    time: { activeMinutes: Math.round(activeMs / 60_000), activeDays: activeDays.length, sessions: sessionIv.size },
+    time: { activeMinutes: Math.round(activeMs / 60_000), activeDays: activeDays.length, sessions: codeSessions },
     counts: {
       prompts: prompts.length, responses, subagentResponses: subResponses, toolCalls: tools.length,
       filesTouched: files.size, filesWritten: written.size, edits, slashCommands: slash, questions,
       avgPromptChars: prompts.length ? Math.round(chars / prompts.length) : 0,
+      ...(ds.coverage.chat ? { chatPrompts, chatResponses, chatConversations } : {}),
     },
     errors: { ...ds.errors },
     tokens,

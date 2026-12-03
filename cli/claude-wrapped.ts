@@ -9,14 +9,16 @@
  *   npx https://claudewrapped-beige.vercel.app/cli/claude-wrapped.tgz --year 2026
  *   (or, inside the repo: npm run wrapped -- --year 2026)
  *
- *   Options: [--dir ~/.claude/projects] [--year 2026] [--out report.json] [--threshold 15] [--anonymize]
+ *   Options: [--dir ~/.claude/projects] [--chats claude-export.zip] [--year 2026] [--out report.json] [--threshold 15] [--anonymize]
  */
-import { createReadStream, existsSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { createReadStream, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { inflateRawSync } from 'node:zlib'
 import { homedir } from 'node:os'
 import { join, relative, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { Ingestor } from '../src/core/ingest'
 import { anonymize, computeReport } from '../src/core/report'
+import { readChatExport } from '../src/core/chats'
 import { classify, durationLabel, fmtCompact, fmtInt } from '../src/core/derive'
 
 const SITE = 'https://claudewrapped-beige.vercel.app'
@@ -32,6 +34,7 @@ function args() {
 
 Options
   --dir <path>        Claude projects folder (default: ~/.claude/projects)
+  --chats <file>      Also include a claude.ai data export (.zip or conversations.json)
   --year <yyyy>       Year to wrap (default: current year, or latest year with data)
   --out <file>        Output file (default: ~/Downloads/claude-wrapped-report-<year>.json,
                       or the current folder if there is no Downloads folder)
@@ -41,8 +44,10 @@ Options
     process.exit(0)
   }
   const dir = get('--dir')?.replace(/^~(?=$|\/)/, homedir()) ?? join(homedir(), '.claude', 'projects')
+  const chats = get('--chats')?.replace(/^~(?=$|\/)/, homedir())
   return {
     dir: resolve(dir),
+    chats: chats ? resolve(chats) : undefined,
     year: get('--year') ? Number(get('--year')) : undefined,
     out: get('--out')?.replace(/^~(?=$|\/)/, homedir()),
     threshold: get('--threshold') ? Number(get('--threshold')) : 15,
@@ -68,8 +73,12 @@ function walk(dir: string, out: string[] = []): string[] {
 async function main() {
   const opt = args()
   const files = walk(opt.dir)
-  if (!files.length) {
+  if (!files.length && !opt.chats) {
     console.error(`No .jsonl transcripts found in ${opt.dir}`)
+    process.exit(1)
+  }
+  if (opt.chats && !existsSync(opt.chats)) {
+    console.error(`Can't find the claude.ai export at ${opt.chats}`)
     process.exit(1)
   }
   const ing = new Ingestor()
@@ -83,7 +92,11 @@ async function main() {
     done++
     if (process.stderr.isTTY) process.stderr.write(`\r  reading ${done}/${files.length} transcripts…`)
   }
-  if (process.stderr.isTTY) process.stderr.write('\n')
+  if (process.stderr.isTTY && files.length) process.stderr.write('\n')
+  if (opt.chats) {
+    const lists = await readChatExport(new Uint8Array(readFileSync(opt.chats)), async (raw) => new Uint8Array(inflateRawSync(raw)))
+    for (const l of lists) ing.addChatExport(l)
+  }
   const ds = ing.finish()
   let report = computeReport(ds, { year: opt.year, inactivityMinutes: opt.threshold, source: 'cli' })
   if (opt.anonymize) report = anonymize(report)
@@ -98,7 +111,7 @@ async function main() {
   ───────────────────────────────────────────
   transcripts      ${fmtInt(ds.coverage.files)} files, ${(ds.coverage.bytes / 1e6).toFixed(0)} MB
   active time      ~${durationLabel(report.time.activeMinutes)} over ${report.time.activeDays} days (estimated)
-  prompts          ${fmtInt(report.counts.prompts)}
+  prompts          ${fmtInt(report.counts.prompts)}${report.counts.chatPrompts !== undefined ? `  (${fmtInt(report.counts.chatPrompts)} in claude.ai chats)` : ''}
   tokens           ${fmtCompact(report.tokens.total)}
   projects         ${report.projects.length}
   archetype        ${a.archetype.name}

@@ -29,7 +29,7 @@ export function Reveal({ report, years, onYear, onBegin, onMethod, onReset, redu
       </div>
 
       <div>
-        <div className="f label mb-4">Your transcripts cover</div>
+        <div className="f label mb-4">{!c.chat ? 'Your transcripts cover' : c.files ? 'Your Claude Code and claude.ai history covers' : 'Your claude.ai chats cover'}</div>
         <h1 className="display text-[clamp(32.6px,7.1vw,115.6px)]">
           <span className="block overflow-hidden"><span className="r block">{dateLabel(c.yearFirst, report.timezone)}</span></span>
           <span className="block overflow-hidden"><span className="r serif block italic text-tomato" style={{ fontWeight: 400 }}>to</span></span>
@@ -42,7 +42,9 @@ export function Reveal({ report, years, onYear, onBegin, onMethod, onReset, redu
 
       <div className="f grid gap-6 md:grid-cols-[1fr_auto] md:items-end">
         <div className="mono grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
-          <div><div className="label opacity-60">transcripts</div><div className="tabular text-lg">{fmtInt(c.files)}</div></div>
+          {c.chat
+            ? <div><div className="label opacity-60">chats + transcripts</div><div className="tabular text-lg">{fmtInt(report.counts.chatConversations ?? 0)} + {fmtInt(c.files)}</div></div>
+            : <div><div className="label opacity-60">transcripts</div><div className="tabular text-lg">{fmtInt(c.files)}</div></div>}
           <div><div className="label opacity-60">records</div><div className="tabular text-lg">{fmtInt(c.parsedRecords)}</div></div>
           <div><div className="label opacity-60">duplicates removed</div><div className="tabular text-lg">{fmtInt(c.duplicateRecords)}</div></div>
           <div><div className="label opacity-60">your prompts</div><div className="tabular text-lg">{fmtInt(report.counts.prompts)}</div></div>

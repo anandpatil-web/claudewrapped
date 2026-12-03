@@ -1,6 +1,6 @@
 # Claude Wrapped 2026
 
-A cinematic, Spotify-Wrapped-style retrospective of your year with **Claude Code**, built from the transcripts Claude Code already keeps on your machine.
+A cinematic, Spotify-Wrapped-style retrospective of your year with **Claude Code** (and, optionally, your **claude.ai** chats), built from the transcripts Claude Code already keeps on your machine.
 
 > Unofficial fan project. Not affiliated with or endorsed by Anthropic.
 
@@ -13,6 +13,8 @@ A cinematic, Spotify-Wrapped-style retrospective of your year with **Claude Code
 1. Open the site on the computer where you use Claude Code.
 2. Click **Reveal my 2026** and choose your `~/.claude/projects` folder. On macOS it's hidden: press <kbd>⌘</kbd><kbd>⇧</kbd><kbd>.</kbd> in the picker. On Windows it's `%USERPROFILE%\.claude\projects`.
 3. Your browser reads the files locally and plays your story. Nothing is uploaded.
+
+**Use claude.ai too?** Request your data on claude.ai (Settings → Privacy → **Export data**). You'll get an email with a `.zip`. Add it on the import screen ("Add claude.ai export"), on its own or together with your Claude Code folder. Chats add prompts, active time, hours and streaks. They have no token, model or tool data, so those slides stay Claude Code only.
 
 Prefer the terminal, or have a very large history? With Node.js 18+:
 
@@ -69,6 +71,7 @@ npm run wrapped -- --year 2026                        # inside this repo, from s
 | Flag | Default | Meaning |
 |---|---|---|
 | `--dir <path>` | `~/.claude/projects` | Where to read transcripts from (read-only) |
+| `--chats <file>` | none | Also include a claude.ai data export (`.zip` or `conversations.json`) |
 | `--year <yyyy>` | latest year with prompts | Which year to report on |
 | `--out <file>` | `~/Downloads/claude-wrapped-report-<year>.json` | Where to write the report (current folder if there is no Downloads) |
 | `--threshold <min>` | `15` | Inactivity gap that ends an active stretch |
@@ -87,6 +90,7 @@ All of this is also shown in the in-app **Methodology** panel, alongside coverag
   - Records repeated across files (resumed or copied transcripts) are deduped by `uuid`.
   - Claude Code writes one assistant record per content block, all sharing a `message.id`, with growing `usage`. These are merged into one message, keeping the maximum token counts.
   - Tool calls are deduped by `tool_use` id.
+- **claude.ai chats** (optional data export): your messages count as prompts and every message timestamp feeds active time, hours, heatmap and streaks. Messages are deduped by `uuid`. Conversations are not counted as Claude Code sessions or projects. Text is classified by the same revision rules and then dropped; titles are never read into the report.
 - **Subagents** (`isSidechain`) count toward tokens and tools but not toward your prompts. `<synthetic>` placeholder messages are ignored.
 - **Corrupt or partial lines** are skipped and counted. Missing fields degrade gracefully.
 - **Active time** (*estimated*): all event timestamps across all sessions are merged into one timeline, and any gap longer than the inactivity threshold (15 min by default) ends a stretch. Parallel sessions are therefore never double-counted.
@@ -120,7 +124,8 @@ On **Vercel**, import the project and keep the defaults (framework: Vite, output
 ```
 cli/claude-wrapped.ts        CLI importer → sanitised report JSON
 src/core/                    Pure, framework-free engine (shared by browser + CLI)
-  ingest.ts                  JSONL → Dataset (dedupe, prompt detection, tools, errors)
+  ingest.ts                  JSONL → Dataset (dedupe, prompt detection, tools, errors, chat exports)
+  chats.ts, zip.ts           claude.ai export loading (tiny dependency-free zip reader)
   report.ts                  Dataset → WrappedReport (active time, streaks, heatmaps…)
   derive.ts                  Archetype, copy, one-sentence summary, formatters
   pricing.ts                 Public list prices + cost estimate

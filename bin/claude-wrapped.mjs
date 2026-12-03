@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 
 // cli/claude-wrapped.ts
-import { createReadStream, existsSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { inflateRawSync } from "node:zlib";
 import { homedir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { createInterface } from "node:readline";
@@ -195,6 +196,30 @@ function baseName(p2) {
   const parts = p2.replace(/[\\/]+$/, "").split(/[\\/]/);
   return (parts.pop() || "").trim() || "home";
 }
+var CHAT_PROJECT = "__claude_ai__";
+function promptEvent(text, t, session, project, command) {
+  const lower = text.toLowerCase();
+  let cats = 0;
+  if (!command) REVISIONS.forEach((r, i) => {
+    if (r.re.test(lower)) cats |= 1 << i;
+  });
+  return {
+    t,
+    session,
+    project,
+    cats,
+    len: text.length,
+    question: !command && /\?\s*$|^(how|what|why|can|could|is|are|does|do|should|which|where|when)\b/i.test(text.trim()),
+    command
+  };
+}
+function chatText(m) {
+  if (Array.isArray(m?.content)) {
+    const t = m.content.filter((b) => b?.type === "text" && typeof b.text === "string").map((b) => b.text).join("\n");
+    if (t.trim()) return t;
+  }
+  return typeof m?.text === "string" ? m.text : "";
+}
 var SCRATCH = /scratch-workspaces|\/private\/tmp|\/var\/folders|^\/tmp/;
 function isFiniteNum(n) {
   return typeof n === "number" && Number.isFinite(n);
@@ -346,22 +371,53 @@ var Ingestor = class {
       return;
     }
     if (sidechain) return;
-    const lower = text.toLowerCase();
-    const command = COMMAND_PREFIX.test(text);
-    let cats = 0;
-    if (!command) REVISIONS.forEach((r, i) => {
-      if (r.re.test(lower)) cats |= 1 << i;
-    });
-    const ev = {
-      t,
-      session,
-      project,
-      cats,
-      len: text.length,
-      question: !command && /\?\s*$|^(how|what|why|can|could|is|are|does|do|should|which|where|when)\b/i.test(text.trim()),
-      command
-    };
-    this.ds.prompts.push(ev);
+    this.ds.prompts.push(promptEvent(text, t, session, project, COMMAND_PREFIX.test(text)));
+  }
+  /**
+   * Add a claude.ai data export (the parsed `conversations.json`: an array of conversations, each
+   * with `chat_messages`). Human messages become prompts (text is classified, then dropped);
+   * every message timestamp feeds active time. There is no token or model data in these exports.
+   */
+  addChatExport(json) {
+    const list = Array.isArray(json) ? json : Array.isArray(json?.conversations) ? json.conversations : [];
+    const cov = this.ds.coverage.chat ??= { files: 0, conversations: 0, messages: 0, duplicateMessages: 0, firstTimestamp: null, lastTimestamp: null };
+    cov.files++;
+    const replies = this.ds.chatReplies ??= [];
+    for (const c of list) {
+      const msgs = c?.chat_messages;
+      if (!c || typeof c !== "object" || !Array.isArray(msgs)) continue;
+      const session = `chat:${typeof c.uuid === "string" ? c.uuid : cov.conversations}`;
+      if (!this.ds.sessionProject.has(session)) {
+        this.ds.sessionProject.set(session, CHAT_PROJECT);
+        cov.conversations++;
+      }
+      for (const m of msgs) {
+        if (!m || typeof m !== "object") continue;
+        const id = typeof m.uuid === "string" ? `chat:${m.uuid}` : null;
+        if (id) {
+          if (this.seen.has(id)) {
+            cov.duplicateMessages++;
+            continue;
+          }
+          this.seen.add(id);
+        }
+        const t = new Date(m.created_at ?? m.updated_at ?? NaN).getTime();
+        if (!Number.isFinite(t)) continue;
+        cov.messages++;
+        if (cov.firstTimestamp === null || t < cov.firstTimestamp) cov.firstTimestamp = t;
+        if (cov.lastTimestamp === null || t > cov.lastTimestamp) cov.lastTimestamp = t;
+        this.touch(session, t);
+        if (m.sender === "human") {
+          let text = chatText(m);
+          if (!text.trim() && (Array.isArray(m.attachments) && m.attachments.length || Array.isArray(m.files) && m.files.length)) text = "[file]";
+          if (!text.trim()) continue;
+          const ev = promptEvent(text, t, session, CHAT_PROJECT, false);
+          ev.chat = true;
+          this.ds.prompts.push(ev);
+        } else if (m.sender === "assistant") replies.push(t);
+      }
+    }
+    return { conversations: list.length };
   }
   handleAssistant(o, t, session, project, sidechain) {
     const m = o.message ?? {};
@@ -453,6 +509,10 @@ var Ingestor = class {
     let scratch = 0;
     for (const key of keys) {
       const root = this.projectRoots.get(key);
+      if (key === CHAT_PROJECT) {
+        projects.set(key, { key, name: "claude.ai chats" });
+        continue;
+      }
       let name = root ? baseName(root) : decodeKey(key);
       if (root && SCRATCH.test(root) || /scratch/.test(key)) {
         name = "Scratch sessions";
@@ -558,6 +618,7 @@ function modelInfo(model) {
 
 // src/core/report.ts
 var DAY = 864e5;
+var isChat = (session) => session.startsWith("chat:");
 function makeLocal(timeZone) {
   const fmt = new Intl.DateTimeFormat("en-CA", {
     timeZone,
@@ -693,6 +754,10 @@ function computeReport(ds, opts = {}) {
     for (let i = 0; i < REVISIONS.length; i++) if (p2.cats & 1 << i) revCounts[i]++;
     if (!dayMinutes.has(l.date)) dayMinutes.set(l.date, 0);
   }
+  const chatPrompts = prompts.filter((p2) => p2.chat).length;
+  const chatResponses = (ds.chatReplies ?? []).filter(inYear).length;
+  let chatConversations = 0, codeSessions = 0;
+  for (const s of sessionIv.keys()) isChat(s) ? chatConversations++ : codeSessions++;
   const firstPrompt = prompts.reduce((m, p2) => m === null || p2.t < m ? p2.t : m, null);
   const asst = ds.assistants.filter((a) => inYear(a.t));
   const tokens = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 };
@@ -746,8 +811,9 @@ function computeReport(ds, opts = {}) {
     if (!v) projAgg.set(k, v = { prompts: 0, days: /* @__PURE__ */ new Set(), sessions: /* @__PURE__ */ new Set(), months: new Array(12).fill(0) });
     return v;
   };
-  for (const p2 of prompts) getP(p2.project).prompts++;
+  for (const p2 of prompts) if (!p2.chat) getP(p2.project).prompts++;
   for (const [session, ivs] of sessionIv) {
+    if (isChat(session)) continue;
     const pk = ds.sessionProject.get(session) ?? "unknown-project";
     const agg = getP(pk);
     agg.sessions.add(session);
@@ -755,6 +821,7 @@ function computeReport(ds, opts = {}) {
   }
   const keyed = [];
   for (const [key, ts] of projectTs) {
+    if (key === CHAT_PROJECT) continue;
     const iv = activeIntervals(ts, threshold);
     const agg = getP(key);
     for (const i of iv) agg.months[local(i.start).month] += (i.end - i.start) / 6e4;
@@ -791,6 +858,7 @@ function computeReport(ds, opts = {}) {
   });
   let longestSession = null;
   for (const [session, ivs] of sessionIv) {
+    if (isChat(session)) continue;
     const ms = totalMs(ivs);
     if (ms <= 0) continue;
     if (!longestSession || ms / 6e4 > longestSession.minutes) {
@@ -823,6 +891,8 @@ function computeReport(ds, opts = {}) {
   if (ds.coverage.assistantWithoutUsage) notes.push(`${ds.coverage.assistantWithoutUsage.toLocaleString()} responses had no token usage recorded.`);
   const unknownModels = [...models.values()].filter((m) => modelInfo(m.model).family === "Other");
   if (unknownModels.length) notes.push(`Unrecognised model ids: ${unknownModels.map((m) => m.model).join(", ")}.`);
+  if (ds.coverage.chat) notes.push("claude.ai chats add prompts, active time and rhythm. They carry no token, model or tool data, so those slides cover Claude Code only.");
+  if (ds.coverage.chat?.duplicateMessages) notes.push(`${ds.coverage.chat.duplicateMessages.toLocaleString()} repeated chat messages were removed.`);
   if (!prompts.length) notes.push("No human-authored prompts were found for this year.");
   return {
     schema: "claude-wrapped/report@1",
@@ -839,7 +909,7 @@ function computeReport(ds, opts = {}) {
       notes
     },
     firstPrompt,
-    time: { activeMinutes: Math.round(activeMs / 6e4), activeDays: activeDays.length, sessions: sessionIv.size },
+    time: { activeMinutes: Math.round(activeMs / 6e4), activeDays: activeDays.length, sessions: codeSessions },
     counts: {
       prompts: prompts.length,
       responses,
@@ -850,7 +920,8 @@ function computeReport(ds, opts = {}) {
       edits,
       slashCommands: slash,
       questions,
-      avgPromptChars: prompts.length ? Math.round(chars / prompts.length) : 0
+      avgPromptChars: prompts.length ? Math.round(chars / prompts.length) : 0,
+      ...ds.coverage.chat ? { chatPrompts, chatResponses, chatConversations } : {}
     },
     errors: { ...ds.errors },
     tokens,
@@ -875,6 +946,97 @@ function computeReport(ds, opts = {}) {
 }
 function anonymize(r) {
   return { ...r, projects: r.projects.map((p2) => ({ ...p2, name: p2.alias })) };
+}
+
+// src/core/zip.ts
+function isZip(buf) {
+  return buf.length >= 4 && buf[0] === 80 && buf[1] === 75 && (buf[2] === 3 || buf[2] === 5) && (buf[3] === 4 || buf[3] === 6);
+}
+function listZip(buf) {
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) {
+    if (dv.getUint32(i, true) === 101010256) {
+      eocd = i;
+      break;
+    }
+  }
+  if (eocd < 0) throw new Error("This zip file looks damaged (no central directory).");
+  let count = dv.getUint16(eocd + 10, true);
+  let cdOffset = dv.getUint32(eocd + 16, true);
+  if (cdOffset === 4294967295 || count === 65535) {
+    const loc = eocd - 20;
+    if (loc >= 0 && dv.getUint32(loc, true) === 117853008) {
+      const z64 = Number(dv.getBigUint64(loc + 8, true));
+      if (dv.getUint32(z64, true) === 101075792) {
+        count = Number(dv.getBigUint64(z64 + 32, true));
+        cdOffset = Number(dv.getBigUint64(z64 + 48, true));
+      }
+    }
+  }
+  const out = [];
+  const dec = new TextDecoder();
+  let p2 = cdOffset;
+  for (let n = 0; n < count && p2 + 46 <= buf.length; n++) {
+    if (dv.getUint32(p2, true) !== 33639248) break;
+    const method = dv.getUint16(p2 + 10, true);
+    let compressedSize = dv.getUint32(p2 + 20, true);
+    let size = dv.getUint32(p2 + 24, true);
+    const nameLen = dv.getUint16(p2 + 28, true), extraLen = dv.getUint16(p2 + 30, true), commentLen = dv.getUint16(p2 + 32, true);
+    let offset = dv.getUint32(p2 + 42, true);
+    const name = dec.decode(buf.subarray(p2 + 46, p2 + 46 + nameLen));
+    let e = p2 + 46 + nameLen;
+    const end = e + extraLen;
+    while (e + 4 <= end) {
+      const id = dv.getUint16(e, true), len = dv.getUint16(e + 2, true);
+      if (id === 1) {
+        let q = e + 4;
+        if (size === 4294967295) {
+          size = Number(dv.getBigUint64(q, true));
+          q += 8;
+        }
+        if (compressedSize === 4294967295) {
+          compressedSize = Number(dv.getBigUint64(q, true));
+          q += 8;
+        }
+        if (offset === 4294967295) {
+          offset = Number(dv.getBigUint64(q, true));
+        }
+      }
+      e += 4 + len;
+    }
+    out.push({ name, method, compressedSize, size, offset });
+    p2 = end + commentLen;
+  }
+  return out;
+}
+async function readZipEntry(buf, entry, inflate) {
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  const h = entry.offset;
+  if (dv.getUint32(h, true) !== 67324752) throw new Error(`Damaged zip entry: ${entry.name}`);
+  const start = h + 30 + dv.getUint16(h + 26, true) + dv.getUint16(h + 28, true);
+  const raw = buf.subarray(start, start + entry.compressedSize);
+  if (entry.method === 0) return raw;
+  if (entry.method === 8) return inflate(raw);
+  throw new Error(`Unsupported zip compression (method ${entry.method}) for ${entry.name}`);
+}
+
+// src/core/chats.ts
+var CONVERSATIONS = /(^|\/)conversations[^/]*\.json$/i;
+async function readChatExport(bytes, inflate) {
+  const dec = new TextDecoder();
+  const parse = (u8) => {
+    const json = JSON.parse(dec.decode(u8));
+    if (!Array.isArray(json) || json.length && !json.some((c) => Array.isArray(c?.chat_messages)))
+      throw new Error("That file does not look like a claude.ai export (expected a list of conversations).");
+    return json;
+  };
+  if (!isZip(bytes)) return [parse(bytes)];
+  const entries = listZip(bytes).filter((e) => CONVERSATIONS.test(e.name) && !e.name.startsWith("__MACOSX"));
+  if (!entries.length) throw new Error("No conversations.json inside that zip. Is it the claude.ai data export?");
+  const out = [];
+  for (const e of entries) out.push(parse(await readZipEntry(bytes, e, inflate)));
+  return out;
 }
 
 // src/core/derive.ts
@@ -1061,6 +1223,7 @@ function args() {
 
 Options
   --dir <path>        Claude projects folder (default: ~/.claude/projects)
+  --chats <file>      Also include a claude.ai data export (.zip or conversations.json)
   --year <yyyy>       Year to wrap (default: current year, or latest year with data)
   --out <file>        Output file (default: ~/Downloads/claude-wrapped-report-<year>.json,
                       or the current folder if there is no Downloads folder)
@@ -1070,8 +1233,10 @@ Options
     process.exit(0);
   }
   const dir = get("--dir")?.replace(/^~(?=$|\/)/, homedir()) ?? join(homedir(), ".claude", "projects");
+  const chats = get("--chats")?.replace(/^~(?=$|\/)/, homedir());
   return {
     dir: resolve(dir),
+    chats: chats ? resolve(chats) : void 0,
     year: get("--year") ? Number(get("--year")) : void 0,
     out: get("--out")?.replace(/^~(?=$|\/)/, homedir()),
     threshold: get("--threshold") ? Number(get("--threshold")) : 15,
@@ -1095,8 +1260,12 @@ function walk(dir, out = []) {
 async function main() {
   const opt = args();
   const files = walk(opt.dir);
-  if (!files.length) {
+  if (!files.length && !opt.chats) {
     console.error(`No .jsonl transcripts found in ${opt.dir}`);
+    process.exit(1);
+  }
+  if (opt.chats && !existsSync(opt.chats)) {
+    console.error(`Can't find the claude.ai export at ${opt.chats}`);
     process.exit(1);
   }
   const ing = new Ingestor();
@@ -1109,7 +1278,11 @@ async function main() {
     done++;
     if (process.stderr.isTTY) process.stderr.write(`\r  reading ${done}/${files.length} transcripts\u2026`);
   }
-  if (process.stderr.isTTY) process.stderr.write("\n");
+  if (process.stderr.isTTY && files.length) process.stderr.write("\n");
+  if (opt.chats) {
+    const lists = await readChatExport(new Uint8Array(readFileSync(opt.chats)), async (raw) => new Uint8Array(inflateRawSync(raw)));
+    for (const l of lists) ing.addChatExport(l);
+  }
   const ds = ing.finish();
   let report = computeReport(ds, { year: opt.year, inactivityMinutes: opt.threshold, source: "cli" });
   if (opt.anonymize) report = anonymize(report);
@@ -1123,7 +1296,7 @@ async function main() {
   \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
   transcripts      ${fmtInt(ds.coverage.files)} files, ${(ds.coverage.bytes / 1e6).toFixed(0)} MB
   active time      ~${durationLabel(report.time.activeMinutes)} over ${report.time.activeDays} days (estimated)
-  prompts          ${fmtInt(report.counts.prompts)}
+  prompts          ${fmtInt(report.counts.prompts)}${report.counts.chatPrompts !== void 0 ? `  (${fmtInt(report.counts.chatPrompts)} in claude.ai chats)` : ""}
   tokens           ${fmtCompact(report.tokens.total)}
   projects         ${report.projects.length}
   archetype        ${a.archetype.name}

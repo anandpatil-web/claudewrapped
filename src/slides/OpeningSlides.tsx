@@ -140,7 +140,8 @@ export function S02Time({ active }: SlideProps) {
 const MAX_PTS = 16000
 export function S03Prompts({ active }: SlideProps) {
   const { report, reduced } = useWrapped()
-  const P = report.counts.prompts, Rp = report.counts.responses
+  const chatP = report.counts.chatPrompts ?? 0
+  const P = report.counts.prompts, Rp = report.counts.responses + (report.counts.chatResponses ?? 0)
   const total = P + Rp
   const scale = total > MAX_PTS ? total / MAX_PTS : 1
   const nP = Math.max(0, Math.round(P / scale)), nR = Math.max(0, Math.round(Rp / scale))
@@ -221,6 +222,9 @@ export function S03Prompts({ active }: SlideProps) {
         <p className="stat serif text-2xl italic text-paper/80 sm:col-span-2">
           {ratio >= 1.5 ? `Claude answered ${ratio.toFixed(0)} times for every prompt you wrote — one ask, a whole chain of work.` : 'A real back-and-forth: you and Claude kept almost perfect pace.'}
         </p>
+        {chatP > 0 && (
+          <p className="stat mono text-sm text-paper/75 sm:col-span-2">{P - chatP > 0 ? `${fmtInt(P - chatP)} in Claude Code · ` : 'All '}{fmtInt(chatP)} in {fmtInt(report.counts.chatConversations ?? 0)} claude.ai chats</p>
+        )}
         <p className="stat mono text-[11px] text-paper/50 sm:col-span-2">{scale > 1 ? `1 dot ≈ ${scale.toFixed(1)} messages.` : '1 dot = 1 message.'} Tool results, subagent chatter and system messages aren’t counted as prompts.</p>
       </div>
     </div>
@@ -237,39 +241,65 @@ export function S04Tokens({ active }: SlideProps) {
 
   const canvas = useThree(({ scene, camera }) => {
     camera.position.set(0, 0, 6)
-    const geo = new THREE.IcosahedronGeometry(1.4, 24)
-    const uniforms = { uTime: { value: 0 }, uAmp: { value: 0.18 + Math.min(0.4, (tk.output / Math.max(1, tk.total)) * 40) }, uGrow: { value: reduced ? 1 : 0 } }
-    const vs = `
-      uniform float uTime; uniform float uAmp; uniform float uGrow; varying float vN;
+    const geo = new THREE.IcosahedronGeometry(1.4, 48)
+    const uniforms = { uTime: { value: 0 }, uAmp: { value: 0.035 + Math.min(0.03, (tk.output / Math.max(1, tk.total)) * 6) }, uGrow: { value: reduced ? 1 : 0 } }
+    const NOISE = `
       vec3 hash(vec3 p){ p = vec3(dot(p,vec3(127.1,311.7,74.7)), dot(p,vec3(269.5,183.3,246.1)), dot(p,vec3(113.5,271.9,124.6))); return -1.0 + 2.0*fract(sin(p)*43758.5453); }
       float noise(vec3 p){ vec3 i=floor(p); vec3 f=fract(p); vec3 u=f*f*(3.0-2.0*f);
         return mix(mix(mix(dot(hash(i),f),dot(hash(i+vec3(1,0,0)),f-vec3(1,0,0)),u.x), mix(dot(hash(i+vec3(0,1,0)),f-vec3(0,1,0)),dot(hash(i+vec3(1,1,0)),f-vec3(1,1,0)),u.x),u.y),
-                   mix(mix(dot(hash(i+vec3(0,0,1)),f-vec3(0,0,1)),dot(hash(i+vec3(1,0,1)),f-vec3(1,0,1)),u.x), mix(dot(hash(i+vec3(0,1,1)),f-vec3(0,1,1)),dot(hash(i+vec3(1,1,1)),f-vec3(1,1,1)),u.x),u.y),u.z); }
-      void main(){
-        float n = noise(position * 1.6 + vec3(uTime * 0.25)) + 0.5 * noise(position * 3.4 - vec3(uTime * 0.3));
-        vN = n;
-        vec3 p = position * (1.0 + n * uAmp) * (0.15 + 0.85 * uGrow);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-      }`
+                   mix(mix(dot(hash(i+vec3(0,0,1)),f-vec3(0,0,1)),dot(hash(i+vec3(1,0,1)),f-vec3(1,0,1)),u.x), mix(dot(hash(i+vec3(0,1,1)),f-vec3(0,1,1)),dot(hash(i+vec3(1,1,1)),f-vec3(1,1,1)),u.x),u.y),u.z); }`
+    // a soft, gently wobbling pearl: warped contour bands of coral and cream over blush, airbrush grain on top
     const solid = new THREE.Mesh(geo, new THREE.ShaderMaterial({
-      uniforms, vertexShader: vs,
-      fragmentShader: `varying float vN; void main(){ vec3 a = vec3(0.05); vec3 b = vec3(1.0, 0.29, 0.12); gl_FragColor = vec4(mix(a, b, smoothstep(0.15, 0.7, vN)), 1.0); }`,
+      uniforms,
+      vertexShader: `
+        uniform float uTime; uniform float uAmp; uniform float uGrow; varying vec3 vPos; varying vec3 vN; varying vec3 vView;
+        ${NOISE}
+        void main(){
+          float n = noise(position * 0.9 + vec3(uTime * 0.18));
+          vec3 p = position * (1.0 + n * uAmp) * (0.15 + 0.85 * uGrow);
+          vPos = position;
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          vN = normalize(normalMatrix * normal);
+          vView = normalize(-mv.xyz);
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: `
+        uniform float uTime; varying vec3 vPos; varying vec3 vN; varying vec3 vView;
+        ${NOISE}
+        float h2(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+        void main(){
+          vec3 q = vPos * 0.75;
+          vec3 w = q + 0.9 * vec3(noise(q + uTime * 0.07), noise(q + 4.1 - uTime * 0.06), noise(q + 8.3));
+          float ndv = max(dot(normalize(vN), vView), 0.0);
+          // mostly concentric rings (from the view angle), bent by slow noise
+          float f = noise(w * 0.9 + vec3(0.0, uTime * 0.05, 0.0)) * 1.1 + (1.0 - ndv) * 1.7;
+          float g = h2(gl_FragCoord.xy) - 0.5;
+          float band = fract(f + g * 0.04);
+          vec3 blush = vec3(0.945, 0.80, 0.765);
+          vec3 coral = vec3(0.97, 0.46, 0.33);
+          vec3 cream = vec3(0.995, 0.925, 0.77);
+          // each band: wide blush → soft cream glow → coral line → fade back to blush
+          vec3 col = blush;
+          col = mix(col, cream, smoothstep(0.38, 0.62, band) * (1.0 - smoothstep(0.7, 0.8, band)) * 0.9);
+          col = mix(col, coral, smoothstep(0.66, 0.8, band) * (1.0 - smoothstep(0.82, 1.0, band)) * 0.8);
+          // rim: coral edge with a thin cream line just inside, like the lit edge of a soap bubble
+          float fr = 1.0 - ndv;
+          col = mix(col, cream, smoothstep(0.55, 0.72, fr) * (1.0 - smoothstep(0.75, 0.86, fr)) * 0.7);
+          col = mix(col, coral, smoothstep(0.78, 0.97, fr) * 0.85);
+          col += g * 0.06;
+          gl_FragColor = vec4(col, 1.0);
+        }`,
     }))
-    const wire = new THREE.Mesh(geo, new THREE.ShaderMaterial({
-      uniforms, vertexShader: vs, wireframe: true, transparent: true,
-      fragmentShader: `void main(){ gl_FragColor = vec4(0.05, 0.05, 0.04, 0.55); }`,
-    }))
-    wire.scale.setScalar(1.06)
     const group = new THREE.Group()
-    group.add(solid, wire)
+    group.add(solid)
     scene.add(group)
     return {
       tick: (t) => {
         uniforms.uTime.value = t
         if (!reduced) uniforms.uGrow.value = Math.min(1, 1 - Math.pow(1 - Math.min(1, t / 3.5), 3))
         group.scale.setScalar(targetScale)
-        group.rotation.y = t * 0.25
-        group.rotation.x = Math.sin(t * 0.2) * 0.3
+        group.rotation.y = t * 0.12
+        group.rotation.x = Math.sin(t * 0.15) * 0.2
       },
       resize: (w, h) => {
         // portrait: tuck a smaller sculpture into the gap between headline and the big number

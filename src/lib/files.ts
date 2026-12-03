@@ -27,8 +27,12 @@ export async function fromDataTransfer(dt: DataTransfer): Promise<PickedFile[]> 
 }
 
 export function splitPicked(files: PickedFile[]) {
+  const lower = (f: PickedFile) => f.path.toLowerCase()
+  // a claude.ai data export: the emailed .zip, or the conversations.json inside it
+  const isChat = (f: PickedFile) => lower(f).endsWith('.zip') || /(^|\/)conversations[^/]*\.json$/.test(lower(f))
   return {
-    transcripts: files.filter((f) => f.path.toLowerCase().endsWith('.jsonl')),
-    reports: files.filter((f) => f.path.toLowerCase().endsWith('.json')),
+    transcripts: files.filter((f) => lower(f).endsWith('.jsonl')),
+    chats: files.filter(isChat),
+    reports: files.filter((f) => lower(f).endsWith('.json') && !isChat(f)),
   }
 }

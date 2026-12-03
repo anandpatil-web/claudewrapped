@@ -41,6 +41,29 @@ function baseName(p: string): string {
   return (parts.pop() || '').trim() || 'home'
 }
 
+/** Project key that holds every claude.ai conversation; kept out of the project rankings. */
+export const CHAT_PROJECT = '__claude_ai__'
+
+function promptEvent(text: string, t: number, session: string, project: string, command: boolean): PromptEvent {
+  const lower = text.toLowerCase()
+  let cats = 0
+  if (!command) REVISIONS.forEach((r, i) => { if (r.re.test(lower)) cats |= 1 << i })
+  return {
+    t, session, project, cats, len: text.length,
+    question: !command && /\?\s*$|^(how|what|why|can|could|is|are|does|do|should|which|where|when)\b/i.test(text.trim()),
+    command,
+  }
+}
+
+/** Text of a claude.ai message: `text`, or the text blocks of `content`. */
+export function chatText(m: any): string {
+  if (Array.isArray(m?.content)) {
+    const t = m.content.filter((b: any) => b?.type === 'text' && typeof b.text === 'string').map((b: any) => b.text).join('\n')
+    if (t.trim()) return t
+  }
+  return typeof m?.text === 'string' ? m.text : ''
+}
+
 const SCRATCH = /scratch-workspaces|\/private\/tmp|\/var\/folders|^\/tmp/
 
 function isFiniteNum(n: unknown): n is number {
@@ -201,16 +224,51 @@ export class Ingestor {
       return
     }
     if (sidechain) return
-    const lower = text.toLowerCase()
-    const command = COMMAND_PREFIX.test(text)
-    let cats = 0
-    if (!command) REVISIONS.forEach((r, i) => { if (r.re.test(lower)) cats |= 1 << i })
-    const ev: PromptEvent = {
-      t, session, project, cats, len: text.length,
-      question: !command && /\?\s*$|^(how|what|why|can|could|is|are|does|do|should|which|where|when)\b/i.test(text.trim()),
-      command,
+    this.ds.prompts.push(promptEvent(text, t, session, project, COMMAND_PREFIX.test(text)))
+  }
+
+  /**
+   * Add a claude.ai data export (the parsed `conversations.json`: an array of conversations, each
+   * with `chat_messages`). Human messages become prompts (text is classified, then dropped);
+   * every message timestamp feeds active time. There is no token or model data in these exports.
+   */
+  addChatExport(json: unknown) {
+    const list: any[] = Array.isArray(json) ? json : Array.isArray((json as any)?.conversations) ? (json as any).conversations : []
+    const cov = (this.ds.coverage.chat ??= { files: 0, conversations: 0, messages: 0, duplicateMessages: 0, firstTimestamp: null, lastTimestamp: null })
+    cov.files++
+    const replies = (this.ds.chatReplies ??= [])
+    for (const c of list) {
+      const msgs = c?.chat_messages
+      if (!c || typeof c !== 'object' || !Array.isArray(msgs)) continue
+      const session = `chat:${typeof c.uuid === 'string' ? c.uuid : cov.conversations}`
+      if (!this.ds.sessionProject.has(session)) {
+        this.ds.sessionProject.set(session, CHAT_PROJECT)
+        cov.conversations++
+      }
+      for (const m of msgs) {
+        if (!m || typeof m !== 'object') continue
+        const id = typeof m.uuid === 'string' ? `chat:${m.uuid}` : null
+        if (id) {
+          if (this.seen.has(id)) { cov.duplicateMessages++; continue }
+          this.seen.add(id)
+        }
+        const t = new Date(m.created_at ?? m.updated_at ?? NaN).getTime()
+        if (!Number.isFinite(t)) continue
+        cov.messages++
+        if (cov.firstTimestamp === null || t < cov.firstTimestamp) cov.firstTimestamp = t
+        if (cov.lastTimestamp === null || t > cov.lastTimestamp) cov.lastTimestamp = t
+        this.touch(session, t)
+        if (m.sender === 'human') {
+          let text = chatText(m)
+          if (!text.trim() && ((Array.isArray(m.attachments) && m.attachments.length) || (Array.isArray(m.files) && m.files.length))) text = '[file]'
+          if (!text.trim()) continue
+          const ev = promptEvent(text, t, session, CHAT_PROJECT, false)
+          ev.chat = true
+          this.ds.prompts.push(ev)
+        } else if (m.sender === 'assistant') replies.push(t)
+      }
     }
-    this.ds.prompts.push(ev)
+    return { conversations: list.length }
   }
 
   private handleAssistant(o: any, t: number, session: string, project: string, sidechain: boolean) {
@@ -304,6 +362,7 @@ export class Ingestor {
     let scratch = 0
     for (const key of keys) {
       const root = this.projectRoots.get(key)
+      if (key === CHAT_PROJECT) { projects.set(key, { key, name: 'claude.ai chats' }); continue }
       let name = root ? baseName(root) : decodeKey(key)
       if ((root && SCRATCH.test(root)) || /scratch/.test(key)) {
         name = 'Scratch sessions'
