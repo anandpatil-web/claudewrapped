@@ -15,12 +15,13 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit -p . && vite build && npm run build:cli",
+    "build": "tsc --noEmit -p . && npm run build:cli && npm run pack:cli && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p .",
     "wrapped": "tsx cli/claude-wrapped.ts",
-    "build:cli": "esbuild cli/claude-wrapped.ts --bundle --platform=node --format=esm --target=node18 --outfile=bin/claude-wrapped.mjs --log-level=warning"
+    "build:cli": "esbuild cli/claude-wrapped.ts --bundle --platform=node --format=esm --target=node18 --outfile=bin/claude-wrapped.mjs --log-level=warning",
+    "pack:cli": "node -e \"const fs=require('fs');fs.mkdirSync('public/cli',{recursive:true})\" && npm pack --silent --pack-destination public/cli > /dev/null && mv public/cli/claude-wrapped-*.tgz public/cli/claude-wrapped.tgz && cp bin/claude-wrapped.mjs public/cli/claude-wrapped.mjs"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",

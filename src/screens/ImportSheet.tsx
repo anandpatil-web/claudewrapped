@@ -33,7 +33,7 @@ export function ImportSheet({ onClose, onFiles, onReport, error }: {
     setLocalError('No .jsonl transcripts or report files found there. Pick the ~/.claude/projects folder itself.')
   }
 
-  // runs the prebuilt, dependency-free CLI straight from GitHub; nothing to clone or install
+  // runs the prebuilt, dependency-free CLI packed into this site (see `npm run pack:cli`); nothing to clone
   const cmd = 'npx https://claudewrapped-beige.vercel.app/cli/claude-wrapped.tgz --year 2026'
 
   return (

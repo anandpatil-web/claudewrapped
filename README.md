@@ -64,7 +64,7 @@ npx https://claudewrapped-beige.vercel.app/cli/claude-wrapped.tgz --year 2026   
 npm run wrapped -- --year 2026                        # inside this repo, from source
 ```
 
-`npx` downloads this repository and runs the prebuilt `bin/claude-wrapped.mjs`, a single file with no dependencies. The site's libraries are `devDependencies`, so nothing else is installed. After changing anything in `cli/` or `src/core/`, run `npm run build:cli` and commit the updated bundle.
+`npx` fetches a small package the site itself serves (`/cli/claude-wrapped.tgz`, packed by `npm run pack:cli` during the build) and runs the prebuilt `bin/claude-wrapped.mjs` inside it: a single file with no dependencies, readable at `/cli/claude-wrapped.mjs`. After changing anything in `cli/` or `src/core/`, run `npm run build:cli` and commit the updated bundle.
 
 | Flag | Default | Meaning |
 |---|---|---|
