@@ -1,5 +1,6 @@
 /** Slides 05–08: peak hour, longest obsession, favourite model, project universe. */
-import { useMemo, useRef, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
+import { mixHex } from '../art/palettes'
 import * as THREE from 'three'
 import gsap from 'gsap'
 import { useWrapped } from '../lib/context'
@@ -120,32 +121,62 @@ export function S06Obsession({ active }: SlideProps) {
 }
 
 // ───────────────────────── 07 — Favourite Claude ─────────────────────────
-const FAMILY_STYLE: Record<string, { color: string; shape: 'blob' | 'squircle' | 'drop' | 'star' | 'diamond' }> = {
-  Opus: { color: '#FF4B1F', shape: 'blob' },
-  Sonnet: { color: '#1430FF', shape: 'squircle' },
-  Haiku: { color: '#2FBF8F', shape: 'drop' },
-  Fable: { color: '#7C5CFF', shape: 'star' },
-  Mythos: { color: '#0d0c0b', shape: 'diamond' },
-  Other: { color: '#8a857c', shape: 'squircle' },
+const FAMILY_STYLE: Record<string, { color: string }> = {
+  Opus: { color: '#FF6A3D' },
+  Sonnet: { color: '#5B78FF' },
+  Haiku: { color: '#36C98C' },
+  Fable: { color: '#9B78FF' },
+  Mythos: { color: '#3B3532' },
+  Other: { color: '#A39C91' },
 }
 
+/** One face per slot, so models from the same family still read as different characters. */
+const INK = '#17110d'
+const FACES: { eyes: JSX.Element; mouth: JSX.Element }[] = [
+  { // joy: domed eyes, wide smile
+    eyes: <><path d="M31 43a7 7 0 0 1 14 0Z" fill={INK} /><path d="M55 43a7 7 0 0 1 14 0Z" fill={INK} /></>,
+    mouth: <path d="M37 54Q50 66 63 54" stroke={INK} strokeWidth="4.2" fill="none" strokeLinecap="round" />,
+  },
+  { // content: happy closed eyes
+    eyes: <><path d="M31 43Q38 34 45 43" stroke={INK} strokeWidth="4" fill="none" strokeLinecap="round" /><path d="M55 43Q62 34 69 43" stroke={INK} strokeWidth="4" fill="none" strokeLinecap="round" /></>,
+    mouth: <path d="M42 54Q50 61 58 54" stroke={INK} strokeWidth="3.8" fill="none" strokeLinecap="round" />,
+  },
+  { // cool: half-lidded eyes, smirk
+    eyes: <><path d="M30 37h16a8 8 0 0 1-16 0Z" fill={INK} /><path d="M54 37h16a8 8 0 0 1-16 0Z" fill={INK} /></>,
+    mouth: <path d="M43 57Q52 61 60 53" stroke={INK} strokeWidth="3.8" fill="none" strokeLinecap="round" />,
+  },
+  { // wonder: shiny round eyes, little smile
+    eyes: <><ellipse cx="38" cy="40" rx="6" ry="7" fill={INK} /><ellipse cx="62" cy="40" rx="6" ry="7" fill={INK} /><circle cx="40.5" cy="37.5" r="1.8" fill="#fff" /><circle cx="64.5" cy="37.5" r="1.8" fill="#fff" /></>,
+    mouth: <path d="M45 55Q50 59 55 55" stroke={INK} strokeWidth="3.6" fill="none" strokeLinecap="round" />,
+  },
+  { // sleepy: heavy lids, calm mouth
+    eyes: <><path d="M31 40h14" stroke={INK} strokeWidth="4" strokeLinecap="round" /><path d="M55 40h14" stroke={INK} strokeWidth="4" strokeLinecap="round" /><path d="M33 41a5 4 0 0 0 10 0Z" fill={INK} /><path d="M57 41a5 4 0 0 0 10 0Z" fill={INK} /></>,
+    mouth: <path d="M44 56h12" stroke={INK} strokeWidth="3.8" strokeLinecap="round" />,
+  },
+]
+
+/** A soft, glowing orb: lit gradient body, blurred edges and halo, crisp ink face. */
 function Character({ family, size, i }: { family: string; size: number; i: number }) {
-  const st = FAMILY_STYLE[family] ?? FAMILY_STYLE.Other
-  const paths: Record<string, string> = {
-    blob: 'M50 4C78 4 96 22 96 50S80 96 50 96 4 80 4 50 22 4 50 4Z',
-    squircle: 'M50 6C86 6 94 14 94 50S86 94 50 94 6 86 6 50 14 6 50 6Z',
-    drop: 'M50 4C66 30 92 46 92 66A42 30 0 0 1 8 66C8 46 34 30 50 4Z',
-    star: 'M50 3L61 34 95 30 70 54 82 90 50 70 18 90 30 54 5 30 39 34Z',
-    diamond: 'M50 2L96 50 50 98 4 50Z',
-  }
+  const id = useId().replace(/:/g, '')
+  const base = mixHex((FAMILY_STYLE[family] ?? FAMILY_STYLE.Other).color, '#ffffff', Math.min(0.36, i * 0.09))
+  const face = FACES[i % FACES.length]
   return (
     <svg viewBox="0 0 100 100" width={size} height={size} className="char overflow-visible" style={{ animationDelay: `${i * 0.3}s` }}>
-      <path d={paths[st.shape]} fill={st.color} />
-      <g className="eyes" style={{ transformOrigin: '50px 48px', animationDelay: `${i * 0.7}s` }}>
-        <ellipse cx="38" cy="48" rx="5" ry="7" fill="#fff" /><ellipse cx="62" cy="48" rx="5" ry="7" fill="#fff" />
-        <circle cx="39" cy="50" r="2.6" fill="#0d0c0b" /><circle cx="63" cy="50" r="2.6" fill="#0d0c0b" />
-      </g>
-      <path d="M42 64 Q50 70 58 64" stroke="#fff" strokeWidth="3" fill="none" strokeLinecap="round" />
+      <defs>
+        <radialGradient id={`b${id}`} cx="40%" cy="30%" r="75%">
+          <stop offset="0" stopColor={mixHex(base, '#ffffff', 0.55)} />
+          <stop offset="0.45" stopColor={base} />
+          <stop offset="1" stopColor={mixHex(base, '#000000', 0.22)} />
+        </radialGradient>
+        <filter id={`h${id}`} x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9" /></filter>
+        <filter id={`s${id}`} x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2" /></filter>
+        <filter id={`l${id}`} x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" /></filter>
+      </defs>
+      <ellipse cx="50" cy="60" rx="44" ry="42" fill={base} opacity="0.55" filter={`url(#h${id})`} />
+      <circle cx="50" cy="50" r="40" fill={`url(#b${id})`} filter={`url(#s${id})`} />
+      <ellipse cx="40" cy="30" rx="16" ry="10" fill="#fff" opacity="0.4" filter={`url(#l${id})`} />
+      <g className="eyes" style={{ transformOrigin: '50px 40px', animationDelay: `${i * 0.7}s` }}>{face.eyes}</g>
+      {face.mouth}
     </svg>
   )
 }
@@ -177,7 +208,7 @@ export function S07Models({ active }: SlideProps) {
           const share = m.messages / total
           return (
             <div key={m.model} className="slot flex min-w-0 flex-col items-center text-center" style={{ flex: `${Math.max(0.6, share * 6)} 1 0` }}>
-              <Character family={m.family} size={Math.round(48 + Math.sqrt(share) * 170)} i={i} />
+              <Character family={m.family} size={Math.round(58 + Math.sqrt(share) * 180)} i={i} />
               <div className="mt-2 text-sm font-bold">{m.label}</div>
               <div className="mono text-xs opacity-60">{pct(share)}</div>
             </div>
