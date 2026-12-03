@@ -28,7 +28,7 @@ export function S05Peak({ active }: SlideProps) {
   }, { reduced, active })
 
   return (
-    <div ref={ref} className={`${PAD} grain bg-[#0b0b2b] text-[#ede7ff]`}>
+    <div ref={ref} className={`${PAD} grain text-[#ede7ff]`}>
       <Kicker n="05" className="relative">Your peak hour</Kicker>
       <h2 className="h relative mt-6 max-w-3xl text-[clamp(32px,5vw,72px)] leading-[0.96]">
         <Split text={copy.headline} className="display" />
@@ -53,7 +53,7 @@ export function S05Peak({ active }: SlideProps) {
           </svg>
           <div className="pointer-events-none absolute bottom-0 left-0">
             <div className="label opacity-60">peak hour</div>
-            <div className="display text-[clamp(44px,7vw,84px)] text-[#FFD66B]">{hourLabel(peak)}</div>
+            <div className="display text-[clamp(29.9px,4.8vw,57.1px)] text-[#FFD66B]">{hourLabel(peak)}</div>
           </div>
         </div>
         <div>
@@ -95,17 +95,17 @@ export function S06Obsession({ active }: SlideProps) {
   }, { reduced, active })
 
   return (
-    <div ref={ref} className={`${PAD} grain bg-pink text-[#3a0019]`}>
+    <div ref={ref} className={`${PAD} grain text-[#3a0019]`}>
       <div className="pointer-events-none absolute inset-0 flex flex-col justify-center gap-2 overflow-hidden opacity-40" aria-hidden>
         {[0, 1, 2, 3, 4, 5].map((i) => (
-          <div key={i} className="row display flex w-max whitespace-nowrap text-[clamp(56px,10vw,150px)]" style={{ WebkitTextStroke: '1.5px #3a0019', color: 'transparent' }}>
+          <div key={i} className="row display flex w-max whitespace-nowrap text-[clamp(38.1px,6.8vw,102px)]" style={{ WebkitTextStroke: '1.5px #3a0019', color: 'transparent' }}>
             {Array.from({ length: 6 }, (_, k) => <span key={k} className="pr-8">Just one more change.</span>)}
           </div>
         ))}
       </div>
       <Kicker n="06" className="relative">Your longest obsession</Kicker>
       <div className="relative mt-auto rounded-[28px] bg-pink/90 p-1 backdrop-blur-[1px]">
-        <div className="num display text-[clamp(84px,17vw,260px)] leading-[0.8]"><Split text={durationLabel(mins)} by="char" /></div>
+        <div className="num display text-[clamp(57.1px,11.6vw,176.8px)] leading-[0.8]"><Split text={durationLabel(mins)} by="char" /></div>
         <div className="mt-5 h-3 w-full overflow-hidden rounded-full bg-[#3a0019]/15"><div className="fill h-full rounded-full bg-[#3a0019]" style={{ width: `${Math.min(100, (mins / 1440) * 100)}%` }} /></div>
         <div className="mono mt-1 flex justify-between text-[10px] opacity-70"><span>0h</span><span>24h</span></div>
         <div className="meta mt-5 flex flex-wrap gap-x-10 gap-y-3">
@@ -163,13 +163,13 @@ export function S07Models({ active }: SlideProps) {
   }, { reduced, active })
 
   return (
-    <div ref={ref} className={`${PAD} grain paper bg-[#f4efe6] text-ink`}>
+    <div ref={ref} className={`${PAD} grain text-ink`}>
       <style>{reduced ? '' : `.char{animation:bob 3.2s ease-in-out infinite}.eyes{animation:blink 4.5s infinite}
         @keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-8%) rotate(3deg)}}
         @keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}`}</style>
       <Kicker n="07">Your favourite Claude</Kicker>
       <h2 className="h mt-6 text-[clamp(30px,4.6vw,62px)]"><Split text="Some models" className="display" /> <Split text="just get you." className="serif italic" /></h2>
-      <div className="fav display mt-4 text-[clamp(64px,13vw,200px)]" style={{ color: FAMILY_STYLE[fav?.family ?? 'Other']?.color }}>
+      <div className="fav display mt-4 text-[clamp(43.5px,8.8vw,136px)]" style={{ color: FAMILY_STYLE[fav?.family ?? 'Other']?.color }}>
         <Split text={fav ? fav.label : '—'} by="char" />
       </div>
       <div className="mt-auto flex flex-wrap items-end gap-x-4 gap-y-6 sm:flex-nowrap">
@@ -308,14 +308,14 @@ export function S08Universe({ active }: SlideProps) {
   const maxMonth = Math.max(1, ...report.monthly.projects)
 
   return (
-    <div ref={ref} className={`${PAD} bg-[#05060a] text-paper`}>
+    <div ref={ref} className={`${PAD} text-paper`}>
       <canvas ref={canvas} data-interactive className="absolute inset-0 h-full w-full touch-none" aria-label="Interactive project universe: drag to rotate, tap a planet" />
       <div className="pointer-events-none relative">
         <Kicker n="08">Your project universe</Kicker>
         <h2 className="h mt-6 max-w-xl text-[clamp(30px,4.4vw,60px)] leading-[0.98]"><Split text="One idea became another." className="display" /> <Split text="And another." className="serif italic text-tomato" /></h2>
       </div>
       <div className="side pointer-events-none relative mt-auto max-w-sm">
-        <div className="display text-[clamp(72px,12vw,160px)] leading-[0.8]"><Counter value={projects.length} reduced={reduced} /></div>
+        <div className="display text-[clamp(49px,8.2vw,108.8px)] leading-[0.8]"><Counter value={projects.length} reduced={reduced} /></div>
         <div className="label mt-2">distinct projects</div>
         <ol className="mt-5 space-y-1.5 text-sm">
           {shown.slice(0, 5).map((p, i) => (

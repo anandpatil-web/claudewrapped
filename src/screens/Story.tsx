@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { SLIDES } from '../slides'
 import { useWrapped } from '../lib/context'
+import { FlowField } from '../art/FlowField'
+import { SLIDE_PALETTES, luminance, paletteFrom } from '../art/palettes'
 import { Ambient } from '../lib/sound'
 
 // Distinct entrance per slide: the incoming poster is revealed over the outgoing one.
@@ -17,7 +19,7 @@ const ENTER: Record<string, { initial: any; animate: any }> = {
 }
 
 export function Story({ onExit, onMethod, onToggleNames, onReset }: { onExit: () => void; onMethod: () => void; onToggleNames: () => void; onReset: () => void }) {
-  const { reduced, showNames, isDemo } = useWrapped()
+  const { reduced, showNames, isDemo, derived } = useWrapped()
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
   const [runKey, setRunKey] = useState(0)
@@ -111,6 +113,9 @@ export function Story({ onExit, onMethod, onToggleNames, onReset }: { onExit: ()
 
   const enter = reduced ? { initial: { opacity: 0 }, animate: { opacity: 1 } } : ENTER[slide.enter] ?? ENTER.scale
   const Comp = slide.Component
+  // the personality slide takes its backdrop from the archetype's own palette
+  const arch = derived.archetype.archetype.palette
+  const palette = slide.id === 'personality' ? paletteFrom(arch[0], luminance(arch[1]) < 0.3) : SLIDE_PALETTES[slide.id]
 
   return (
     <div className="fixed inset-0 select-none overflow-hidden bg-ink" onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => { if (down.current) clearTimeout(down.current.holdTimer); down.current = null; setPaused(false) }} style={{ touchAction: 'pan-y' }}>
@@ -126,6 +131,7 @@ export function Story({ onExit, onMethod, onToggleNames, onReset }: { onExit: ()
           aria-roledescription="slide"
           aria-label={`${index + 1} of ${SLIDES.length}: ${slide.title}`}
         >
+          {palette && <FlowField palette={palette} seed={index + 1} animate={!reduced && !paused && !menu} />}
           <Comp active paused={paused} onReplay={() => { setIndex(0); setRunKey((k) => k + 1); elapsed.current = 0 }} />
         </motion.section>
       </AnimatePresence>

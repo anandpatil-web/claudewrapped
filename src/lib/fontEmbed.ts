@@ -11,8 +11,7 @@ export function fontEmbedCSS(): Promise<string> {
   if (cache) return cache
   cache = (async () => {
     const link = document.querySelector<HTMLLinkElement>('link[href*="fonts.googleapis.com/css"]')
-    if (!link) return ''
-    const css = await fetch(link.href).then((r) => r.text())
+    const css = link ? await fetch(link.href).then((r) => r.text()) : ''
     const blocks = css.split('}').map((b) => b + '}').filter((b) => /\/\*\s*latin\s*\*\//.test(b))
     const out: string[] = []
     for (const block of blocks) {
@@ -21,6 +20,9 @@ export function fontEmbedCSS(): Promise<string> {
       const data = await fetch(m[1]).then((r) => r.blob()).then(toDataUrl)
       out.push(block.replace(/\/\*[^*]*\*\//, '').replace(m[1], data))
     }
+    // the self-hosted display face (Unbounded Bold)
+    const unbounded = await fetch('/fonts/Unbounded-Bold.woff2').then((r) => r.blob()).then(toDataUrl)
+    out.push(`@font-face { font-family: "Unbounded"; font-weight: 700; font-style: normal; src: url(${unbounded}) format("woff2"); }`)
     return out.join('\n')
   })().catch(() => { cache = null; return '' })
   return cache

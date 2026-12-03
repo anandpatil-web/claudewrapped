@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { fmtCompact, fmtInt } from '../core/derive'
+import { FlowField } from '../art/FlowField'
+import { EMBER } from '../art/palettes'
 
 export const STAGES = [
   'Finding your conversations…',
@@ -57,7 +59,8 @@ export function Processing({ progress, onDone, reduced }: { progress: ProgressSt
 
   return (
     <main className="grain relative flex min-h-[100svh] flex-col justify-between overflow-hidden bg-ink px-5 py-6 text-paper md:px-10 md:py-10" aria-live="polite">
-      <div className="absolute inset-x-0 bottom-0 bg-tomato transition-[height] duration-700 ease-out" style={{ height: `${overall * 100}%` }} aria-hidden />
+      <FlowField palette={EMBER} seed={7} animate={!reduced} />
+      <div className="absolute inset-x-0 bottom-0 bg-[#e8743f]/85 mix-blend-screen transition-[height] duration-700 ease-out" style={{ height: `${overall * 100}%` }} aria-hidden />
       <div className="relative z-10 flex items-center justify-between">
         <span className="label">Processing locally</span>
         <span className="label tabular">{String(Math.round(overall * 100)).padStart(2, '0')}%</span>
@@ -65,7 +68,7 @@ export function Processing({ progress, onDone, reduced }: { progress: ProgressSt
 
       <div className="relative z-10">
         <div className="label mb-4 text-paper/60">{String(Math.min(shown, 4) + 1).padStart(2, '0')} / 05</div>
-        <div ref={lineRef} key={shown} className="display text-[clamp(44px,9vw,140px)] mix-blend-difference">
+        <div ref={lineRef} key={shown} className="display text-[clamp(29.9px,6.1vw,95.2px)] mix-blend-difference">
           {text.split(' ').map((w, i) => (
             <span key={i} className="inline-block overflow-hidden align-bottom">
               {[...w].map((c, j) => <span key={j} className="ch inline-block">{c}</span>)}

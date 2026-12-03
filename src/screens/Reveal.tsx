@@ -1,6 +1,8 @@
 import type { WrappedReport } from '../core/types'
 import { dateLabel, fmtInt } from '../core/derive'
 import { useTimeline } from '../components/kit'
+import { FlowField } from '../art/FlowField'
+import { WARM_SOFT } from '../art/palettes'
 
 export function Reveal({ report, years, onYear, onBegin, onMethod, onReset, reduced }: {
   report: WrappedReport
@@ -19,7 +21,8 @@ export function Reveal({ report, years, onYear, onBegin, onMethod, onReset, redu
   }, { reduced, deps: [report.year] })
 
   return (
-    <main ref={ref} className="grain paper relative flex min-h-[100svh] flex-col justify-between overflow-hidden bg-paper px-5 py-6 text-ink md:px-10 md:py-10">
+    <main ref={ref} className="grain relative isolate flex min-h-[100svh] flex-col justify-between overflow-hidden bg-paper px-5 py-6 text-ink md:px-10 md:py-10">
+      <FlowField palette={WARM_SOFT} seed={5} animate={!reduced} className="absolute inset-0 -z-10 h-full w-full" />
       <div className="f flex items-center justify-between">
         <span className="label">Your data, at a glance</span>
         <button className="label underline-offset-4 hover:underline" onClick={onMethod}>Coverage & methodology</button>
@@ -27,7 +30,7 @@ export function Reveal({ report, years, onYear, onBegin, onMethod, onReset, redu
 
       <div>
         <div className="f label mb-4">Your transcripts cover</div>
-        <h1 className="display text-[clamp(48px,10.5vw,170px)]">
+        <h1 className="display text-[clamp(32.6px,7.1vw,115.6px)]">
           <span className="block overflow-hidden"><span className="r block">{dateLabel(c.yearFirst, report.timezone)}</span></span>
           <span className="block overflow-hidden"><span className="r serif block italic text-tomato" style={{ fontWeight: 400 }}>to</span></span>
           <span className="block overflow-hidden"><span className="r block">{dateLabel(c.yearLast, report.timezone, { month: 'long', day: 'numeric', year: 'numeric' })}</span></span>

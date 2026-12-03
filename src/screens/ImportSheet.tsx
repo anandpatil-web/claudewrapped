@@ -45,7 +45,7 @@ export function ImportSheet({ onClose, onFiles, onReport, error }: {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
-          <h2 id="import-title" className="display text-[clamp(40px,7vw,84px)]">Bring your<br /><span className="serif italic text-tomato" style={{ fontWeight: 400 }}>year</span> in.</h2>
+          <h2 id="import-title" className="display text-[clamp(27.2px,4.8vw,57.1px)]">Bring your<br /><span className="serif italic text-tomato" style={{ fontWeight: 400 }}>year</span> in.</h2>
           <button onClick={onClose} className="label rounded-full border border-ink/30 px-3 py-2 hover:bg-ink hover:text-paper" aria-label="Close">Close ✕</button>
         </div>
 

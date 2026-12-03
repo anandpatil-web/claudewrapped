@@ -1,7 +1,18 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Unbounded";
+  src: url("/fonts/Unbounded-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme {
-  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  /* Unbounded Bold (OFL), self-hosted: headlines, big numbers and buttons */
+  --font-display: "Unbounded", "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  /* body copy stays in Bricolage Grotesque, which has the lighter weights Unbounded Bold lacks */
+  --font-sans: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --color-ink: #0d0c0b;
@@ -12,6 +23,9 @@
   --color-pink: #ff5fa8;
   --color-violet: #7c5cff;
   --color-mint: #9ef0c9;
+  /* deep maroon: the accent that stays legible on the warm airbrushed backdrops */
+  --color-ember: #4a1206;
+  --color-peach: #ffb27a;
 }
 
 :root { color-scheme: dark; }
@@ -20,7 +34,7 @@ body {
   margin: 0;
   background: var(--color-ink);
   color: var(--color-paper);
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
@@ -28,8 +42,8 @@ body {
 button { cursor: pointer; }
 ::selection { background: var(--color-lime); color: var(--color-ink); }
 
-.display { font-family: var(--font-display); font-variation-settings: "opsz" 96, "wdth" 75; letter-spacing: -0.045em; line-height: 0.86; font-weight: 800; }
-.display-wide { font-family: var(--font-display); font-variation-settings: "opsz" 96, "wdth" 100; letter-spacing: -0.05em; line-height: 0.88; font-weight: 800; }
+.display { font-family: var(--font-display); letter-spacing: -0.035em; line-height: 0.92; font-weight: 700; }
+.display-wide { font-family: var(--font-display); letter-spacing: -0.04em; line-height: 0.92; font-weight: 700; }
 .serif { font-family: var(--font-serif); font-weight: 400; letter-spacing: -0.02em; }
 .mono { font-family: var(--font-mono); letter-spacing: 0.02em; }
 .label { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; }
@@ -39,7 +53,7 @@ button { cursor: pointer; }
 .grain::after {
   content: ""; position: absolute; inset: -50%; pointer-events: none; z-index: 40;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-  opacity: .22; mix-blend-mode: overlay;
+  opacity: .08; mix-blend-mode: overlay; /* light film flicker; the backdrop shader carries the main grain */
   animation: grain 1.2s steps(6) infinite;
 }
 @keyframes grain {
@@ -61,7 +75,7 @@ button { cursor: pointer; }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: .6em;
-  border-radius: 999px; padding: .95em 1.6em; font-weight: 700; font-size: 15px; letter-spacing: -0.01em;
+  border-radius: 999px; padding: 1em 1.6em; font-family: var(--font-display); font-weight: 700; font-size: 13px; letter-spacing: -0.01em;
   transition: transform .25s cubic-bezier(.2,.8,.2,1), background .2s, color .2s;
 }
 .btn:active { transform: scale(.97); }

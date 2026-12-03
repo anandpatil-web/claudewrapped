@@ -27,7 +27,7 @@ export function S13Value({ active }: SlideProps) {
   const zig = 'polygon(0 0,100% 0,100% calc(100% - 10px),95% 100%,90% calc(100% - 10px),85% 100%,80% calc(100% - 10px),75% 100%,70% calc(100% - 10px),65% 100%,60% calc(100% - 10px),55% 100%,50% calc(100% - 10px),45% 100%,40% calc(100% - 10px),35% 100%,30% calc(100% - 10px),25% 100%,20% calc(100% - 10px),15% 100%,10% calc(100% - 10px),5% 100%,0 calc(100% - 10px))'
 
   return (
-    <div ref={ref} className={`${PAD} grain bg-[#0f3d2e] text-paper`}>
+    <div ref={ref} className={`${PAD} grain text-paper`}>
       <Kicker n="13">The value of your tokens</Kicker>
       <div className="mt-4 grid flex-1 items-center gap-8 md:grid-cols-[1fr_minmax(0,420px)]">
         <div className="order-2 md:order-1">
@@ -64,11 +64,11 @@ export function S14Sentence({ active }: SlideProps) {
   }, { reduced, active })
   const words = derived.sentence.split(' ')
   return (
-    <div ref={ref} className={`${PAD} grain bg-ink text-paper`}>
+    <div ref={ref} className={`${PAD} grain text-paper`}>
       <Kicker n="14">Your year in one sentence</Kicker>
       <p className="serif mt-auto max-w-6xl text-[clamp(34px,5.6vw,92px)] leading-[1.02]" aria-label={derived.sentence}>
         {words.map((w, i) => (
-          <span key={i} aria-hidden className={`w inline-block ${/\d/.test(w) ? 'display not-italic text-tomato' : i % 7 === 3 ? 'italic' : ''}`}>{w}&nbsp;</span>
+          <span key={i} aria-hidden className={`w inline-block ${/\d/.test(w) ? 'display not-italic text-peach' : i % 7 === 3 ? 'italic' : ''}`}>{w}&nbsp;</span>
         ))}
       </p>
       <div className="sig label mt-8 text-paper/50">— written from your numbers, not by an AI</div>
@@ -140,7 +140,7 @@ export function S15Card({ onReplay }: SlideProps) {
   }
 
   return (
-    <div className="absolute inset-0 grid grid-rows-[1fr_auto] gap-4 bg-[#141311] px-4 pb-5 pt-20 text-paper md:grid-cols-[1fr_360px] md:grid-rows-1 md:px-12 md:pb-10 md:pt-24">
+    <div className="absolute inset-0 grid grid-rows-[1fr_auto] gap-4 px-4 pb-5 pt-20 text-paper md:grid-cols-[1fr_360px] md:grid-rows-1 md:px-12 md:pb-10 md:pt-24">
       <div ref={box} className="relative min-h-0">
         <div className="absolute left-1/2 top-1/2 shadow-[0_40px_80px_rgba(0,0,0,0.5)]" style={{ width: F.w, height: F.h, transform: `translate(-50%,-50%) scale(${scale})`, transformOrigin: 'center' }}>
           <Poster format={format} showProject={showProject} />
@@ -149,7 +149,7 @@ export function S15Card({ onReplay }: SlideProps) {
       <div className="flex flex-col gap-4 md:justify-center">
         <div>
           <Kicker n="15">Your Wrapped card</Kicker>
-          <h2 className="display mt-3 hidden text-5xl md:block">Take it <span className="serif italic text-tomato" style={{ fontWeight: 400 }}>with you.</span></h2>
+          <h2 className="display mt-3 hidden text-5xl md:block">Take it <span className="serif italic text-peach" style={{ fontWeight: 400 }}>with you.</span></h2>
         </div>
         <div className="flex gap-1 rounded-full bg-paper/10 p-1" role="radiogroup" aria-label="Card format">
           {(Object.keys(FORMATS) as FormatId[]).map((f) => (

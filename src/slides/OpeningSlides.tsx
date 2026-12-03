@@ -27,12 +27,12 @@ export function S01Beginning({ active }: SlideProps) {
   }, { reduced, active })
 
   return (
-    <div ref={ref} className={`${PAD} grain paper bg-paper text-ink`}>
+    <div ref={ref} className={`${PAD} grain text-ink`}>
       <div className="pointer-events-none absolute right-[-18vmin] top-[8%] h-[80vmin] w-[80vmin]" aria-hidden>
         {[1, 0.8, 0.6, 0.42, 0.26].map((s, i) => (
           <span key={i} className="ripple absolute left-1/2 top-1/2 rounded-full border border-ink/30" style={{ width: `${s * 100}%`, height: `${s * 100}%`, transform: 'translate(-50%,-50%)' }} />
         ))}
-        <span className="seed absolute left-1/2 top-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full bg-tomato" />
+        <span className="seed absolute left-1/2 top-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ember" />
       </div>
       <Kicker n="01">The beginning</Kicker>
       <h2 className="h relative mt-6 max-w-4xl text-[clamp(34px,5.4vw,76px)] leading-[0.95]">
@@ -42,9 +42,9 @@ export function S01Beginning({ active }: SlideProps) {
       </h2>
       <div className="relative mt-auto">
         <div className="mono mb-3 flex items-center gap-2 text-sm">
-          <span className="text-tomato">&gt;</span><span className="opacity-70">your first prompt of the year</span><span className="caret inline-block h-4 w-2 bg-ink" />
+          <span className="text-ember">&gt;</span><span className="opacity-70">your first prompt of the year</span><span className="caret inline-block h-4 w-2 bg-ink" />
         </div>
-        <div className="big display text-[clamp(90px,24vw,360px)] text-tomato">
+        <div className="big display text-[clamp(61.2px,16.3vw,244.8px)] text-ember">
           <Split text={fmt({ month: 'short', day: 'numeric' }).toUpperCase()} by="char" />
         </div>
         <div className="meta mono mt-4 flex flex-wrap gap-x-8 gap-y-2 text-sm">
@@ -113,7 +113,7 @@ export function S02Time({ active }: SlideProps) {
   }, { reduced, active })
 
   return (
-    <div ref={ref} className={`${PAD} grain bg-cobalt text-paper`}>
+    <div ref={ref} className={`${PAD} grain text-paper`}>
       <canvas ref={canvas} className="absolute inset-0 h-full w-full" aria-hidden />
       <Kicker n="02" className="relative">Time together</Kicker>
       <h2 className="h relative mt-6 max-w-xl text-[clamp(30px,4.6vw,64px)] leading-[0.98]">
@@ -121,7 +121,7 @@ export function S02Time({ active }: SlideProps) {
         <Split text="serious time together." className="serif italic text-lime" />
       </h2>
       <div className="relative mt-auto">
-        <div className="num display flex items-baseline gap-3 text-[clamp(110px,22vw,320px)] leading-[0.8]">
+        <div className="num display flex items-baseline gap-3 text-[clamp(74.8px,15vw,217.6px)] leading-[0.8]">
           <Counter value={hours} reduced={reduced} format={(n) => fmtInt(n)} />
           <span className="serif text-[0.22em] italic" style={{ fontWeight: 400 }}>hours</span>
         </div>
@@ -202,7 +202,7 @@ export function S03Prompts({ active }: SlideProps) {
   }, { reduced, active })
 
   return (
-    <div ref={ref} className={`${PAD} grain bg-[#0b0b0c] text-paper`}>
+    <div ref={ref} className={`${PAD} grain text-paper`}>
       <canvas ref={canvas} className="absolute inset-0 h-full w-full" aria-hidden />
       <Kicker n="03" className="relative">Your prompt era</Kicker>
       <h2 className="h relative mt-6 text-[clamp(52px,10vw,150px)]">
@@ -211,11 +211,11 @@ export function S03Prompts({ active }: SlideProps) {
       </h2>
       <div className="relative mt-auto grid max-w-3xl gap-6 sm:grid-cols-2">
         <div className="stat">
-          <div className="display text-[clamp(60px,10vw,130px)] text-lime"><Counter value={P} reduced={reduced} /></div>
+          <div className="display text-[clamp(40.8px,6.8vw,88.4px)] text-lime"><Counter value={P} reduced={reduced} /></div>
           <div className="label mt-2">prompts you wrote · <span className="inline-block h-2 w-2 rounded-full bg-lime align-middle" /></div>
         </div>
         <div className="stat">
-          <div className="display text-[clamp(60px,10vw,130px)] text-pink"><Counter value={Rp} reduced={reduced} delay={0.3} /></div>
+          <div className="display text-[clamp(40.8px,6.8vw,88.4px)] text-pink"><Counter value={Rp} reduced={reduced} delay={0.3} /></div>
           <div className="label mt-2">responses from Claude · <span className="inline-block h-2 w-2 rounded-full bg-pink align-middle" /></div>
         </div>
         <p className="stat serif text-2xl italic text-paper/80 sm:col-span-2">
@@ -291,7 +291,7 @@ export function S04Tokens({ active }: SlideProps) {
     ['Cache write', tk.cacheWrite, 'context stored for reuse'],
   ]
   return (
-    <div ref={ref} className={`${PAD} grain bg-lime text-ink`}>
+    <div ref={ref} className={`${PAD} grain text-ink`}>
       <canvas ref={canvas} className="absolute inset-0 h-full w-full" aria-hidden />
       <Kicker n="04" className="relative">Token millionaire</Kicker>
       <h2 className="h relative mt-6 max-w-2xl text-[clamp(30px,4.6vw,62px)] leading-[0.98]">
@@ -299,7 +299,7 @@ export function S04Tokens({ active }: SlideProps) {
         <Split text="And somehow still had questions." className="serif italic" />
       </h2>
       <div className="relative mt-auto">
-        <div className="total display text-[clamp(96px,19vw,280px)] leading-[0.8]"><Counter value={tk.total} reduced={reduced} format={fmtCompact} /></div>
+        <div className="total display text-[clamp(65.3px,12.9vw,190.4px)] leading-[0.8]"><Counter value={tk.total} reduced={reduced} format={fmtCompact} /></div>
         <div className="label mt-2">tokens in total</div>
         <div className="mt-6 grid max-w-3xl grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
           {cells.map(([k, v, s]) => (

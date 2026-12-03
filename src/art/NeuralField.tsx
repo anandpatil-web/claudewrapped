@@ -1,5 +1,5 @@
 /**
- * Landing background: tokens travelling through a loose neural network, carried by flowing ribbons.
+ * Landing overlay (drawn over the FlowField backdrop): tokens travelling through a loose neural network, carried by flowing ribbons.
  * Pure Canvas 2D — light enough for phones. Pointer gently bends the ribbons.
  */
 import { useEffect, useRef } from 'react'
@@ -61,7 +61,7 @@ export function NeuralField({ reduced }: { reduced: boolean }) {
         const y = baseY + Math.sin(nx * 5 + t * 0.35 + k * 0.9) * h * 0.06 + Math.sin(nx * 11 - t * 0.5 + k) * h * 0.018 + bend * (1 - k / ribbons)
         x === -20 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)
       }
-      ctx.strokeStyle = k % 3 === 0 ? 'rgba(255,75,31,0.35)' : k % 3 === 1 ? 'rgba(212,255,63,0.16)' : 'rgba(239,232,218,0.10)'
+      ctx.strokeStyle = k % 3 === 0 ? 'rgba(74,18,6,0.22)' : k % 3 === 1 ? 'rgba(255,246,234,0.35)' : 'rgba(74,18,6,0.08)'
       ctx.lineWidth = k % 3 === 0 ? 1.4 : 1
       ctx.stroke()
     }
@@ -74,14 +74,14 @@ export function NeuralField({ reduced }: { reduced: boolean }) {
       ctx.moveTo(A.x, A.y)
       const mx = (A.x + B.x) / 2
       ctx.bezierCurveTo(mx, A.y, mx, B.y, B.x, B.y)
-      ctx.strokeStyle = 'rgba(239,232,218,0.07)'
+      ctx.strokeStyle = 'rgba(74,18,6,0.10)'
       ctx.stroke()
     }
     for (const n of st.nodes) {
       const pulse = 0.5 + 0.5 * Math.sin(t * 1.3 + n.x * 0.01 + n.y * 0.02)
       ctx.beginPath()
       ctx.arc(n.x, n.y, 2 + pulse * 2, 0, Math.PI * 2)
-      ctx.fillStyle = `rgba(239,232,218,${0.15 + pulse * 0.25})`
+      ctx.fillStyle = `rgba(74,18,6,${0.18 + pulse * 0.25})`
       ctx.fill()
     }
 
@@ -104,11 +104,11 @@ export function NeuralField({ reduced }: { reduced: boolean }) {
       const y = iu ** 3 * A.y + 3 * iu * iu * u * A.y + 3 * iu * u * u * B.y + u ** 3 * B.y
       const alpha = Math.sin(u * Math.PI)
       const tw = ctx.measureText(tk.word).width + 12
-      ctx.fillStyle = tk.hue < 0.18 ? `rgba(255,75,31,${alpha * 0.95})` : tk.hue < 0.3 ? `rgba(212,255,63,${alpha * 0.9})` : `rgba(239,232,218,${alpha * 0.14})`
+      ctx.fillStyle = tk.hue < 0.18 ? `rgba(13,12,11,${alpha * 0.9})` : tk.hue < 0.3 ? `rgba(255,246,234,${alpha * 0.92})` : `rgba(74,18,6,${alpha * 0.1})`
       ctx.beginPath()
       ctx.roundRect(x - tw / 2, y - 9, tw, 18, 9)
       ctx.fill()
-      ctx.fillStyle = tk.hue < 0.3 ? `rgba(13,12,11,${alpha})` : `rgba(239,232,218,${alpha * 0.75})`
+      ctx.fillStyle = tk.hue < 0.18 ? `rgba(255,246,234,${alpha})` : tk.hue < 0.3 ? `rgba(74,18,6,${alpha})` : `rgba(74,18,6,${alpha * 0.7})`
       ctx.fillText(tk.word, x - tw / 2 + 6, y + 0.5)
     }
   }, { running: !reduced, maxDpr: 1.5 })

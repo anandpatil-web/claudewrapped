@@ -24,12 +24,12 @@ export function S09DNA({ active }: SlideProps) {
   }, { reduced, active })
 
   return (
-    <div ref={ref} className={`${PAD} grain bg-tomato text-ink`}>
+    <div ref={ref} className={`${PAD} grain text-ink`}>
       <div className="absolute inset-y-0 right-[-12vw] w-[78vw] max-w-[780px] md:right-0 md:w-[56vw]" aria-hidden>
         <canvas ref={canvas} className="h-full w-full" />
       </div>
       <Kicker n="09" className="relative">Your coding DNA</Kicker>
-      <h2 className="h relative mt-6 text-[clamp(48px,9vw,130px)]"><Split text="You had" className="display" /><br /><Split text="your favourites." className="serif italic" /></h2>
+      <h2 className="h relative mt-6 text-[clamp(32.6px,6.1vw,88.4px)]"><Split text="You had" className="display" /><br /><Split text="your favourites." className="serif italic" /></h2>
       <div className="relative mt-auto max-w-md">
         <ol className="space-y-1">
           {langs.length ? langs.map((l, i) => (
@@ -74,7 +74,7 @@ export function S10Streak({ active }: SlideProps) {
   }, { reduced, active })
 
   return (
-    <div ref={ref} className={`${PAD} grain bg-mint text-[#062a1c]`}>
+    <div ref={ref} className={`${PAD} grain text-[#062a1c]`}>
       <Kicker n="10">Your building streak</Kicker>
       <h2 className="h mt-6 text-[clamp(30px,4.6vw,62px)]"><Split text="Consistency" className="display" /> <Split text="looks good on you." className="serif italic" /></h2>
       <div className="mt-6 grid flex-1 grid-cols-4 content-center gap-x-3 gap-y-4 sm:grid-cols-6 lg:grid-cols-12">
@@ -95,7 +95,7 @@ export function S10Streak({ active }: SlideProps) {
       </div>
       <div className="mt-4 grid items-end gap-6 md:grid-cols-[auto_1fr]">
         <div>
-          <div className="streak display text-[clamp(96px,16vw,230px)] leading-[0.8]"><Counter value={report.streak.length} reduced={reduced} /><span className="serif text-[0.3em] italic" style={{ fontWeight: 400 }}> days in a row</span></div>
+          <div className="streak display text-[clamp(65.3px,10.9vw,156.4px)] leading-[0.8]"><Counter value={report.streak.length} reduced={reduced} /><span className="serif text-[0.3em] italic" style={{ fontWeight: 400 }}> days in a row</span></div>
           {report.streak.start && <div className="mono mt-2 text-xs">{dateLabel(report.streak.start)} → {dateLabel(report.streak.end)} <span className="inline-block h-2 w-2 rounded-sm bg-tomato align-middle" /></div>}
         </div>
         <div className="flex flex-wrap gap-x-10 gap-y-3 md:justify-end">
@@ -122,13 +122,13 @@ export function S11Revisions({ active }: SlideProps) {
   }, { reduced, active })
 
   return (
-    <div ref={ref} className={`${PAD} grain paper bg-[#f7f5f0] text-ink`}>
+    <div ref={ref} className={`${PAD} grain text-ink`}>
       <Kicker n="11">The revision loop</Kicker>
-      <h2 className="h mt-6 max-w-3xl text-[clamp(30px,4.6vw,62px)] leading-[0.98]"><Split text="Make it better." className="display" /> <Split text="Now make it better again." className="serif italic text-tomato" /></h2>
+      <h2 className="h mt-6 max-w-3xl text-[clamp(30px,4.6vw,62px)] leading-[0.98]"><Split text="Make it better." className="display" /> <Split text="Now make it better again." className="serif italic text-ember" /></h2>
       <div className="mt-auto space-y-1">
         {items.length ? items.map((it, i) => (
           <div key={it.id} className="line flex items-baseline gap-4 overflow-hidden">
-            <span className="relative inline-block whitespace-nowrap display" style={{ fontSize: `clamp(26px, ${2.4 + (it.count / maxC) * 5.4}vw, ${40 + (it.count / maxC) * 80}px)`, color: i === 0 ? '#ff4b1f' : undefined }}>
+            <span className="relative inline-block whitespace-nowrap display" style={{ fontSize: `clamp(26px, ${2.4 + (it.count / maxC) * 5.4}vw, ${40 + (it.count / maxC) * 80}px)`, color: i === 0 ? '#4a1206' : undefined }}>
               “{it.label}”
               {i > 0 && <span className="strike absolute left-0 top-[55%] h-[0.06em] w-full bg-ink/80" />}
             </span>
@@ -145,7 +145,7 @@ export function S11Revisions({ active }: SlideProps) {
 export function S12Personality({ active }: SlideProps) {
   const { derived, reduced } = useWrapped()
   const a = derived.archetype.archetype
-  const [bg, ink, a1] = a.palette
+  const [, ink, a1] = a.palette
   const canvas = useCanvas2D((ctx, w, h, t) => drawArchetype(ctx, w, h, a.id, a.palette, derived.seed, t), { running: active && !reduced, deps: [a.id] })
   const ref = useTimeline((tl, q) => {
     tl.from(q('.art'), { clipPath: 'circle(0% at 50% 50%)', duration: 1.8, ease: 'expo.inOut' })
@@ -155,14 +155,14 @@ export function S12Personality({ active }: SlideProps) {
   }, { reduced, active })
 
   return (
-    <div ref={ref} className={`${PAD} grain`} style={{ background: bg, color: ink }}>
+    <div ref={ref} className={`${PAD} grain`} style={{ color: ink }}>
       <div className="art absolute inset-x-0 top-0 h-[52%] md:inset-y-0 md:left-auto md:right-0 md:h-full md:w-[48%]" style={{ clipPath: 'circle(100% at 50% 50%)' }}>
         <canvas ref={canvas} className="h-full w-full" aria-hidden />
       </div>
       <Kicker n="12" className="relative">Your AI personality</Kicker>
       <div className="relative mt-auto md:max-w-[50%]">
         <div className="pre serif text-2xl italic" style={{ color: a1 }}>You are</div>
-        <h2 className="name display text-[clamp(56px,9vw,140px)]"><Split text={a.name} by="char" /></h2>
+        <h2 className="name display text-[clamp(38.1px,6.1vw,95.2px)]"><Split text={a.name} by="char" /></h2>
         <p className="meta serif mt-3 text-2xl italic">{a.tagline}</p>
         <p className="meta mt-3 max-w-lg text-[15px] leading-snug opacity-85">{a.description}</p>
         <div className="mt-6 grid grid-cols-3 gap-4">

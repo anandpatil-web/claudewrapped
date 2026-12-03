@@ -4,6 +4,8 @@ import { drawArchetype } from '../art/generative'
 import { fmtCompact, fmtInt } from '../core/derive'
 import { useWrapped } from '../lib/context'
 
+const DISPLAY = '"Unbounded", "Bricolage Grotesque", system-ui, sans-serif'
+
 export const FORMATS = {
   story: { w: 1080, h: 1920, label: 'Story', hint: '1080 × 1920 · Instagram Story' },
   post: { w: 1080, h: 1350, label: 'Post', hint: '1080 × 1350 · Instagram post' },
@@ -59,14 +61,14 @@ export function Poster({ format, showProject, id }: PosterOptions & { id?: strin
           <span>Claude Wrapped</span>
           <span style={{ background: ink, color: bg, borderRadius: 999, padding: `${6 * u}px ${14 * u}px` }}>{isDemo ? 'Demo data' : report.year}</span>
         </div>
-        <div style={{ fontSize: (wide ? 190 : format === 'story' ? 250 : 210) * u, fontWeight: 800, lineHeight: 0.8, letterSpacing: '-0.06em', fontVariationSettings: '"opsz" 96, "wdth" 75', marginTop: 28 * u, color: a1 }}>{report.year}</div>
+        <div style={{ fontFamily: DISPLAY, fontSize: (wide ? 140 : format === 'story' ? 180 : 150) * u, fontWeight: 700, lineHeight: 0.9, letterSpacing: '-0.04em', marginTop: 28 * u, color: a1 }}>{report.year}</div>
         <div style={{ fontFamily: '"Instrument Serif", serif', fontStyle: 'italic', fontSize: 40 * u, marginTop: 24 * u, color: a2 === '#FFFFFF' ? ink : ink, opacity: 0.85 }}>I was</div>
-        <div style={{ fontSize: (wide ? 84 : 96) * u, fontWeight: 800, lineHeight: 0.88, letterSpacing: '-0.045em', fontVariationSettings: '"opsz" 96, "wdth" 75' }}>{a.name}</div>
+        <div style={{ fontFamily: DISPLAY, fontSize: (wide ? 56 : 64) * u, fontWeight: 700, lineHeight: 1, letterSpacing: '-0.03em' }}>{a.name}</div>
         <div style={{ marginTop: 'auto', display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: 36 * u, rowGap: 22 * u }}>
           {stats.map(([k, v]) => (
             <div key={k} style={{ borderTop: `${3 * u}px solid ${ink}`, paddingTop: 10 * u, minWidth: 0 }}>
               <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 17 * u, letterSpacing: '0.12em', textTransform: 'uppercase', opacity: 0.75 }}>{k}</div>
-              <div style={{ fontSize: (wide ? 52 : 62) * u, fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1, marginTop: 6 * u, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{v}</div>
+              <div style={{ fontFamily: DISPLAY, fontSize: (wide ? 36 : 42) * u, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.05, marginTop: 6 * u, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{v}</div>
             </div>
           ))}
         </div>
