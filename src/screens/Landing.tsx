@@ -1,4 +1,3 @@
-import { NeuralField } from '../art/NeuralField'
 import { FlowField } from '../art/FlowField'
 import { WARM } from '../art/palettes'
 import { useTimeline } from '../components/kit'
@@ -16,7 +15,6 @@ export function Landing({ onStart, onDemo, reduced, hasSaved, onResume }: { onSt
   return (
     <main ref={ref} className="grain relative flex min-h-[100svh] flex-col overflow-hidden bg-[#e8854f] text-ink">
       <FlowField palette={WARM} seed={3} animate={!reduced} />
-      <NeuralField reduced={reduced} />
 
       <header className="fade relative z-10 flex items-center justify-between px-5 pt-5 md:px-10 md:pt-8">
         <div className="flex items-center gap-2">
