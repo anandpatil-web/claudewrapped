@@ -33,7 +33,8 @@ export function ImportSheet({ onClose, onFiles, onReport, error }: {
     setLocalError('No .jsonl transcripts or report files found there. Pick the ~/.claude/projects folder itself.')
   }
 
-  const cmd = 'npm run wrapped -- --year 2026'
+  // runs the prebuilt, dependency-free CLI straight from GitHub; nothing to clone or install
+  const cmd = 'npx https://claudewrapped-beige.vercel.app/cli/claude-wrapped.tgz --year 2026'
 
   return (
     <motion.div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/70 backdrop-blur-[2px] md:items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
@@ -57,7 +58,7 @@ export function ImportSheet({ onClose, onFiles, onReport, error }: {
             <span>
               <span className="display block text-4xl">Choose your Claude folder</span>
               <span className="mono mt-3 block text-sm text-paper/70">~/.claude/projects</span>
-              <span className="mt-2 block text-sm text-paper/55">On macOS the folder is hidden — press <kbd className="mono rounded bg-paper/15 px-1">⌘⇧.</kbd> in the picker to show it. Files are read here, in this tab, and never uploaded.</span>
+              <span className="mt-2 block text-sm text-paper/55">On macOS the folder is hidden — press <kbd className="mono rounded bg-paper/15 px-1">⌘⇧.</kbd> in the picker to show it. On Windows it’s <span className="mono">%USERPROFILE%\.claude\projects</span>. Files are read here, in this tab, and never uploaded.</span>
             </span>
             <span className="absolute right-5 top-5 text-3xl transition-transform group-hover:translate-x-1">→</span>
           </button>
@@ -78,14 +79,14 @@ export function ImportSheet({ onClose, onFiles, onReport, error }: {
 
         <div className="mt-4 rounded-2xl border border-ink/15 p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="label">Option B · CLI importer</span>
-            <span className="text-sm text-ink/60">Builds a sanitised report on your machine. Then drop the .json above.</span>
+            <span className="label">Option B · terminal (for huge histories)</span>
+            <span className="text-sm text-ink/60">Saves a report to your Downloads folder. Then drop that .json above.</span>
           </div>
           <div className="mt-3 flex items-center gap-2 overflow-x-auto rounded-xl bg-ink p-3 text-paper">
             <code className="mono flex-1 whitespace-nowrap text-sm">$ {cmd}</code>
             <button className="label shrink-0 rounded-full bg-paper/10 px-3 py-1.5 hover:bg-lime hover:text-ink" onClick={() => { navigator.clipboard?.writeText(cmd); setCopied(true); setTimeout(() => setCopied(false), 1500) }}>{copied ? 'Copied' : 'Copy'}</button>
           </div>
-          <p className="mt-2 text-xs text-ink/55">Run it from a clone of the Claude Wrapped repository. It only reads ~/.claude/projects and writes counts — no prompts, code or paths.</p>
+          <p className="mt-2 text-xs text-ink/55">Paste into any terminal (needs Node.js 18+; nothing to clone). It only reads ~/.claude/projects and writes counts — no prompts, code or paths. <a className="underline underline-offset-2" href="/cli/claude-wrapped.mjs" target="_blank" rel="noreferrer">Read the source</a>.</p>
         </div>
 
         <details className="mt-4 rounded-2xl border border-ink/15 p-5">

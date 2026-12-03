@@ -1,4 +1,4 @@
-#!/usr/bin/env -S npx tsx
+#!/usr/bin/env node
 /**
  * claude-wrapped — local CLI importer.
  *
@@ -6,16 +6,20 @@
  * report JSON you can drop into the Claude Wrapped web app. The report contains counts only:
  * no prompt text, code, tool output, environment variables or file paths.
  *
- *   npx tsx cli/claude-wrapped.ts [--dir ~/.claude/projects] [--year 2026] [--out report.json]
- *                                 [--threshold 15] [--anonymize]
+ *   npx https://claudewrapped-beige.vercel.app/cli/claude-wrapped.tgz --year 2026
+ *   (or, inside the repo: npm run wrapped -- --year 2026)
+ *
+ *   Options: [--dir ~/.claude/projects] [--year 2026] [--out report.json] [--threshold 15] [--anonymize]
  */
-import { createReadStream, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { createReadStream, existsSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, relative, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { Ingestor } from '../src/core/ingest'
 import { anonymize, computeReport } from '../src/core/report'
 import { classify, durationLabel, fmtCompact, fmtInt } from '../src/core/derive'
+
+const SITE = 'https://claudewrapped-beige.vercel.app'
 
 function args() {
   const a = process.argv.slice(2)
@@ -29,7 +33,8 @@ function args() {
 Options
   --dir <path>        Claude projects folder (default: ~/.claude/projects)
   --year <yyyy>       Year to wrap (default: current year, or latest year with data)
-  --out <file>        Output file (default: ./claude-wrapped-report-<year>.json)
+  --out <file>        Output file (default: ~/Downloads/claude-wrapped-report-<year>.json,
+                      or the current folder if there is no Downloads folder)
   --threshold <min>   Inactivity threshold for active-time estimates (default: 15)
   --anonymize         Replace project names with aliases (Project A, Project B…)
 `)
@@ -39,7 +44,7 @@ Options
   return {
     dir: resolve(dir),
     year: get('--year') ? Number(get('--year')) : undefined,
-    out: get('--out'),
+    out: get('--out')?.replace(/^~(?=$|\/)/, homedir()),
     threshold: get('--threshold') ? Number(get('--threshold')) : 15,
     anonymize: a.includes('--anonymize'),
   }
@@ -82,7 +87,9 @@ async function main() {
   const ds = ing.finish()
   let report = computeReport(ds, { year: opt.year, inactivityMinutes: opt.threshold, source: 'cli' })
   if (opt.anonymize) report = anonymize(report)
-  const out = resolve(opt.out ?? `claude-wrapped-report-${report.year}.json`)
+  const downloads = join(homedir(), 'Downloads')
+  const fallback = `claude-wrapped-report-${report.year}.json`
+  const out = resolve(opt.out ?? (existsSync(downloads) ? join(downloads, fallback) : fallback))
   writeFileSync(out, JSON.stringify(report, null, 2))
 
   const a = classify(report)
@@ -97,7 +104,7 @@ async function main() {
   archetype        ${a.archetype.name}
 
   Report written to ${out}
-  Open the web app → “Import a report” and choose this file.
+  Open ${SITE} → Reveal my 2026 → “Import a report” and choose this file.
 `)
 }
 

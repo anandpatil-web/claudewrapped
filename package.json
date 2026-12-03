@@ -2,25 +2,25 @@
   "name": "claude-wrapped",
   "private": true,
   "version": "1.0.0",
+  "description": "Claude Wrapped 2026: your year with Claude Code, built locally from your own transcripts",
   "type": "module",
+  "bin": {
+    "claude-wrapped": "bin/claude-wrapped.mjs"
+  },
+  "files": [
+    "bin"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit -p . && vite build",
+    "build": "tsc --noEmit -p . && vite build && npm run build:cli",
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p .",
-    "wrapped": "tsx cli/claude-wrapped.ts"
-  },
-  "bin": {
-    "claude-wrapped": "cli/claude-wrapped.ts"
-  },
-  "dependencies": {
-    "gsap": "^3.12.5",
-    "html-to-image": "^1.11.11",
-    "motion": "^11.11.17",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "three": "^0.169.0"
+    "wrapped": "tsx cli/claude-wrapped.ts",
+    "build:cli": "esbuild cli/claude-wrapped.ts --bundle --platform=node --format=esm --target=node18 --outfile=bin/claude-wrapped.mjs --log-level=warning"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
@@ -29,7 +29,14 @@
     "@types/react-dom": "^18.3.1",
     "@types/three": "^0.169.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "esbuild": "^0.28.2",
+    "gsap": "^3.12.5",
+    "html-to-image": "^1.11.11",
+    "motion": "^11.11.17",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
     "tailwindcss": "^4.3.5",
+    "three": "^0.169.0",
     "tsx": "^4.19.2",
     "typescript": "^5.6.3",
     "vite": "^8.4.1",

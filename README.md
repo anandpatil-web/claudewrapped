@@ -6,9 +6,25 @@ A cinematic, Spotify-Wrapped-style retrospective of your year with **Claude Code
 
 **Your conversations stay on your device.** Parsing happens in your browser (in a Web Worker) or in a local CLI. Nothing is uploaded, no AI service is called, there is no backend, and nothing is stored unless you tick "Remember on this device".
 
+**Try it: https://claudewrapped-beige.vercel.app**
+
+## Get your own Wrapped (no install)
+
+1. Open the site on the computer where you use Claude Code.
+2. Click **Reveal my 2026** and choose your `~/.claude/projects` folder. On macOS it's hidden: press <kbd>⌘</kbd><kbd>⇧</kbd><kbd>.</kbd> in the picker. On Windows it's `%USERPROFILE%\.claude\projects`.
+3. Your browser reads the files locally and plays your story. Nothing is uploaded.
+
+Prefer the terminal, or have a very large history? With Node.js 18+:
+
+```bash
+npx https://claudewrapped-beige.vercel.app/cli/claude-wrapped.tgz --year 2026
+```
+
+That saves `claude-wrapped-report-2026.json` to your Downloads folder. Drop it on the site's import screen.
+
 ---
 
-## Quick start
+## Develop locally
 
 ```bash
 npm install
@@ -26,9 +42,10 @@ Other scripts:
 |---|---|
 | `npm test` | Unit tests for the parser, dedupe, metrics, pricing and derivations (Vitest) |
 | `npm run typecheck` | TypeScript, no emit |
-| `npm run build` | Typecheck + production build into `dist/` |
+| `npm run build` | Typecheck + production build into `dist/`, then rebuilds the CLI bundle |
+| `npm run build:cli` | Bundles the CLI into `bin/claude-wrapped.mjs` (no runtime dependencies) |
 | `npm run preview` | Serve the production build |
-| `npm run wrapped` | The CLI importer (below) |
+| `npm run wrapped` | Runs the CLI from source (below) |
 
 Requires Node 20.19+ or 22.12+ (Vite 8).
 
@@ -43,14 +60,17 @@ The hosted site never touches your file system on its own. You choose files with
 For very large histories, or if you would rather not hand a folder to a browser at all:
 
 ```bash
-npm run wrapped -- --year 2026
+npx https://claudewrapped-beige.vercel.app/cli/claude-wrapped.tgz --year 2026   # anyone, from any folder
+npm run wrapped -- --year 2026                        # inside this repo, from source
 ```
+
+`npx` downloads this repository and runs the prebuilt `bin/claude-wrapped.mjs`, a single file with no dependencies. The site's libraries are `devDependencies`, so nothing else is installed. After changing anything in `cli/` or `src/core/`, run `npm run build:cli` and commit the updated bundle.
 
 | Flag | Default | Meaning |
 |---|---|---|
 | `--dir <path>` | `~/.claude/projects` | Where to read transcripts from (read-only) |
 | `--year <yyyy>` | latest year with prompts | Which year to report on |
-| `--out <file>` | `claude-wrapped-<year>.json` | Where to write the report |
+| `--out <file>` | `~/Downloads/claude-wrapped-report-<year>.json` | Where to write the report (current folder if there is no Downloads) |
 | `--threshold <min>` | `15` | Inactivity gap that ends an active stretch |
 | `--anonymize` | off | Replace project names with `Project 1`, `Project 2`, … |
 
