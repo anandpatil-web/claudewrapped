@@ -1,0 +1,7 @@
+node_modules
+dist
+*.local
+claude-wrapped-report*.json
+*.tsbuildinfo
+.DS_Store
+.vercel

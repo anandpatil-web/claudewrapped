@@ -1,0 +1,120 @@
+import { useRef, useState } from 'react'
+import { motion } from 'motion/react'
+import { fromDataTransfer, fromFileList, splitPicked, type PickedFile } from '../lib/files'
+
+export interface ImportOptions { threshold: number; remember: boolean }
+
+export function ImportSheet({ onClose, onFiles, onReport, error }: {
+  onClose: () => void
+  onFiles: (files: PickedFile[], opts: ImportOptions) => void
+  onReport: (json: unknown, opts: ImportOptions) => void
+  error: string | null
+}) {
+  const [drag, setDrag] = useState(false)
+  const [threshold, setThreshold] = useState(15)
+  const [remember, setRemember] = useState(false)
+  const [localError, setLocalError] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
+  const folderRef = useRef<HTMLInputElement>(null)
+  const filesRef = useRef<HTMLInputElement>(null)
+
+  const handle = async (picked: PickedFile[]) => {
+    setLocalError(null)
+    const { transcripts, reports } = splitPicked(picked)
+    const opts = { threshold, remember }
+    if (transcripts.length) return onFiles(transcripts, opts)
+    if (reports.length) {
+      try {
+        return onReport(JSON.parse(await reports[0].file.text()), opts)
+      } catch {
+        return setLocalError('That JSON file could not be read as a Claude Wrapped report.')
+      }
+    }
+    setLocalError('No .jsonl transcripts or report files found there. Pick the ~/.claude/projects folder itself.')
+  }
+
+  const cmd = 'npm run wrapped -- --year 2026'
+
+  return (
+    <motion.div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/70 backdrop-blur-[2px] md:items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+      <motion.div
+        role="dialog" aria-modal="true" aria-labelledby="import-title"
+        className="paper relative max-h-[92svh] w-full max-w-5xl overflow-y-auto rounded-t-[28px] bg-paper p-5 text-ink md:rounded-[28px] md:p-10"
+        initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 60, opacity: 0 }} transition={{ type: 'spring', damping: 26, stiffness: 220 }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-4">
+          <h2 id="import-title" className="display text-[clamp(40px,7vw,84px)]">Bring your<br /><span className="serif italic text-tomato" style={{ fontWeight: 400 }}>year</span> in.</h2>
+          <button onClick={onClose} className="label rounded-full border border-ink/30 px-3 py-2 hover:bg-ink hover:text-paper" aria-label="Close">Close ✕</button>
+        </div>
+
+        <div className="mt-8 grid gap-4 md:grid-cols-2">
+          <button
+            className="group relative flex min-h-[210px] flex-col justify-between rounded-2xl bg-ink p-5 text-left text-paper transition-transform hover:-rotate-[0.6deg]"
+            onClick={() => folderRef.current?.click()}
+          >
+            <span className="label text-lime">Option A · in your browser</span>
+            <span>
+              <span className="display block text-4xl">Choose your Claude folder</span>
+              <span className="mono mt-3 block text-sm text-paper/70">~/.claude/projects</span>
+              <span className="mt-2 block text-sm text-paper/55">On macOS the folder is hidden — press <kbd className="mono rounded bg-paper/15 px-1">⌘⇧.</kbd> in the picker to show it. Files are read here, in this tab, and never uploaded.</span>
+            </span>
+            <span className="absolute right-5 top-5 text-3xl transition-transform group-hover:translate-x-1">→</span>
+          </button>
+
+          <div
+            className={`flex min-h-[210px] flex-col justify-between rounded-2xl border-2 border-dashed p-5 transition-colors ${drag ? 'border-tomato bg-tomato/10' : 'border-ink/25'}`}
+            onDragOver={(e) => { e.preventDefault(); setDrag(true) }}
+            onDragLeave={() => setDrag(false)}
+            onDrop={async (e) => { e.preventDefault(); setDrag(false); handle(await fromDataTransfer(e.dataTransfer)) }}
+          >
+            <span className="label">Or drop it here</span>
+            <span>
+              <span className="display block text-3xl">Drag the folder, .jsonl files, or a report</span>
+              <button className="mt-3 text-sm underline underline-offset-4" onClick={() => filesRef.current?.click()}>browse for files instead</button>
+            </span>
+          </div>
+        </div>
+
+        <div className="mt-4 rounded-2xl border border-ink/15 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="label">Option B · CLI importer</span>
+            <span className="text-sm text-ink/60">Builds a sanitised report on your machine. Then drop the .json above.</span>
+          </div>
+          <div className="mt-3 flex items-center gap-2 overflow-x-auto rounded-xl bg-ink p-3 text-paper">
+            <code className="mono flex-1 whitespace-nowrap text-sm">$ {cmd}</code>
+            <button className="label shrink-0 rounded-full bg-paper/10 px-3 py-1.5 hover:bg-lime hover:text-ink" onClick={() => { navigator.clipboard?.writeText(cmd); setCopied(true); setTimeout(() => setCopied(false), 1500) }}>{copied ? 'Copied' : 'Copy'}</button>
+          </div>
+          <p className="mt-2 text-xs text-ink/55">Run it from a clone of the Claude Wrapped repository. It only reads ~/.claude/projects and writes counts — no prompts, code or paths.</p>
+        </div>
+
+        <details className="mt-4 rounded-2xl border border-ink/15 p-5">
+          <summary className="label cursor-pointer">Settings</summary>
+          <div className="mt-4 grid gap-5 md:grid-cols-2">
+            <label className="block">
+              <span className="text-sm font-semibold">Inactivity threshold</span>
+              <span className="block text-xs text-ink/60">Gaps longer than this end an active stretch.</span>
+              <select value={threshold} onChange={(e) => setThreshold(+e.target.value)} className="mono mt-2 rounded-lg border border-ink/20 bg-transparent px-3 py-2">
+                {[5, 10, 15, 20, 30, 45].map((m) => <option key={m} value={m}>{m} minutes{m === 15 ? ' (default)' : ''}</option>)}
+              </select>
+            </label>
+            <label className="flex items-start gap-3">
+              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="mt-1 h-5 w-5 accent-[#ff4b1f]" />
+              <span>
+                <span className="text-sm font-semibold">Remember my Wrapped on this device</span>
+                <span className="block text-xs text-ink/60">Stores only the aggregated numbers in this browser’s local storage — never prompts or code. Off by default; clear any time with Reset.</span>
+              </span>
+            </label>
+          </div>
+        </details>
+
+        {(localError || error) && <p role="alert" className="mt-4 rounded-xl bg-tomato/15 p-3 text-sm font-semibold text-[#9b2200]">{localError || error}</p>}
+
+        <p className="label mt-6 flex items-center gap-2 text-ink/55">● Processing happens entirely in this tab. No network requests are made with your data.</p>
+
+        <input ref={folderRef} type="file" className="hidden" multiple {...({ webkitdirectory: '', directory: '' } as any)} onChange={(e) => e.target.files && handle(fromFileList(e.target.files))} />
+        <input ref={filesRef} type="file" className="hidden" multiple accept=".jsonl,.json,application/json" onChange={(e) => e.target.files && handle(fromFileList(e.target.files))} />
+      </motion.div>
+    </motion.div>
+  )
+}
