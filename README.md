@@ -103,7 +103,7 @@ All of this is also shown in the in-app **Methodology** panel, alongside coverag
 
 ## Privacy model
 
-- No network calls with your data. The only external requests are Google Fonts (the page and share-card typography).
+- No network calls with your data. The only other requests are Google Fonts (typography) and Vercel Web Analytics on the hosted site: an anonymous, cookieless page-view count that never includes your files or report.
 - Parsing in a Web Worker. Raw file contents are never kept after aggregation.
 - Persistence is opt-in (`localStorage`, aggregated report only), and **Reset** wipes it.
 - The share card hides project names by default and never includes prompts.
